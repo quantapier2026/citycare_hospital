@@ -1,0 +1,216 @@
+const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+
+export interface ApiDepartment {
+  id: string;
+  name: string;
+  tagline: string;
+  description: string;
+  image: string;
+  head_doctor: string;
+  treatments: string[];
+}
+
+export interface ApiDoctor {
+  id: string;
+  name: string;
+  department_id: string;
+  department_name: string;
+  specialty: string;
+  qualification: string;
+  experience_years: number;
+  consultation_fee: number;
+  profile_image: string;
+  bio: string;
+  is_available: boolean;
+  available_days: string[];
+  available_slots: string[];
+}
+
+export interface AvailableSlotsResponse {
+  doctor_id: string;
+  doctor_name: string;
+  appointment_date: string;
+  available_slots: string[];
+  booked_slots: string[];
+}
+
+export interface AppointmentCreatePayload {
+  patient_name: string;
+  phone: string;
+  email: string;
+  doctor_id: string;
+  department_id: string;
+  appointment_date: string;
+  appointment_time: string;
+  consent_given: boolean;
+}
+
+export interface ApiAppointment {
+  id: string;
+  patient_name: string;
+  phone: string;
+  email: string;
+  doctor_id: string;
+  doctor_name: string;
+  department_id: string;
+  department_name: string;
+  appointment_date: string;
+  appointment_time: string;
+  booking_source?: string;
+  status: string;
+  created_at: string;
+}
+
+export interface ChatResponse {
+  session_id: string;
+  mode: 'claude' | 'demo';
+  reply: string;
+  ui_type?: 'doctors' | 'slots' | 'summary' | 'confirmation' | 'appointment' | null;
+  ui_data?: any;
+}
+
+async function handleResponse<T>(res: Response): Promise<T> {
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: 'Request failed' }));
+    throw new Error(err.detail || `HTTP ${res.status}`);
+  }
+  return res.json();
+}
+
+export const api = {
+  getDepartments: (): Promise<ApiDepartment[]> =>
+    fetch(`${API_BASE}/api/departments`).then((r) => handleResponse<ApiDepartment[]>(r)),
+
+  getDoctors: (departmentId?: string): Promise<ApiDoctor[]> => {
+    const url = departmentId
+      ? `${API_BASE}/api/doctors?department_id=${encodeURIComponent(departmentId)}`
+      : `${API_BASE}/api/doctors`;
+    return fetch(url).then((r) => handleResponse<ApiDoctor[]>(r));
+  },
+
+  getAvailableSlots: (doctorId: string, appointmentDate: string): Promise<AvailableSlotsResponse> =>
+    fetch(
+      `${API_BASE}/api/appointments/available-slots?doctor_id=${encodeURIComponent(
+        doctorId
+      )}&appointment_date=${encodeURIComponent(appointmentDate)}`
+    ).then((r) => handleResponse<AvailableSlotsResponse>(r)),
+
+  createAppointment: (payload: AppointmentCreatePayload): Promise<ApiAppointment> =>
+    fetch(`${API_BASE}/api/appointments`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }).then((r) => handleResponse<ApiAppointment>(r)),
+
+  getAppointment: (id: string): Promise<ApiAppointment> =>
+    fetch(`${API_BASE}/api/appointments/${encodeURIComponent(id.trim())}`).then((r) =>
+      handleResponse<ApiAppointment>(r)
+    ),
+
+  cancelAppointment: (id: string, verification: string): Promise<ApiAppointment> =>
+    fetch(`${API_BASE}/api/appointments/${encodeURIComponent(id.trim())}/cancel`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ verification }),
+    }).then((r) => handleResponse<ApiAppointment>(r)),
+
+  sendChatMessage: (sessionId: string, message: string): Promise<ChatResponse> =>
+    fetch(`${API_BASE}/api/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_id: sessionId, message }),
+    }).then((r) => handleResponse<ChatResponse>(r)),
+
+  adminLogin: (username: string, password: string): Promise<{ access_token: string; username: string }> =>
+    fetch(`${API_BASE}/api/admin/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password }),
+    }).then((r) => handleResponse(r)),
+
+  adminLogout: (token: string): Promise<any> =>
+    fetch(`${API_BASE}/api/admin/logout`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    }).then((r) => handleResponse(r)),
+
+  getAdminStats: (token: string): Promise<any> =>
+    fetch(`${API_BASE}/api/admin/stats`, {
+      headers: { Authorization: `Bearer ${token}` },
+    }).then((r) => handleResponse(r)),
+
+  getAdminAppointments: (token: string, params: Record<string, string> = {}): Promise<ApiAppointment[]> => {
+    const qs = new URLSearchParams(
+      Object.entries(params).filter(([, v]) => v !== '' && v !== 'all')
+    ).toString();
+    return fetch(`${API_BASE}/api/admin/appointments${qs ? `?${qs}` : ''}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    }).then((r) => handleResponse<ApiAppointment[]>(r));
+  },
+
+  updateAppointmentStatus: (token: string, id: string, status: string): Promise<any> =>
+    fetch(`${API_BASE}/api/admin/appointments/${id}/status`, {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ status }),
+    }).then((r) => handleResponse(r)),
+
+  exportAppointmentsCsv: async (token: string) => {
+    const res = await fetch(`${API_BASE}/api/admin/appointments/export`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) throw new Error('Export failed');
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'citycare_appointments.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  },
+
+  toggleDoctor: (token: string, id: string): Promise<any> =>
+    fetch(`${API_BASE}/api/admin/doctors/${id}/toggle`, {
+      method: 'PATCH',
+      headers: { Authorization: `Bearer ${token}` },
+    }).then((r) => handleResponse(r)),
+
+  toggleDepartment: (token: string, id: string): Promise<any> =>
+    fetch(`${API_BASE}/api/admin/departments/${id}/toggle`, {
+      method: 'PATCH',
+      headers: { Authorization: `Bearer ${token}` },
+    }).then((r) => handleResponse(r)),
+
+  getDoctorBlocks: (token: string, doctorId: string): Promise<any[]> =>
+    fetch(`${API_BASE}/api/admin/doctors/${doctorId}/blocks`, {
+      headers: { Authorization: `Bearer ${token}` },
+    }).then((r) => handleResponse(r)),
+
+  blockDoctorSlot: (
+    token: string,
+    doctorId: string,
+    payload: { blocked_date: string; blocked_time?: string | null; reason: string }
+  ): Promise<any> =>
+    fetch(`${API_BASE}/api/admin/doctors/${doctorId}/block`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(payload),
+    }).then((r) => handleResponse(r)),
+
+  unblockSlot: (token: string, blockId: number): Promise<any> =>
+    fetch(`${API_BASE}/api/admin/blocks/${blockId}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    }).then((r) => handleResponse(r)),
+
+  getAuditLogs: (token: string): Promise<any[]> =>
+    fetch(`${API_BASE}/api/admin/audit-logs`, {
+      headers: { Authorization: `Bearer ${token}` },
+    }).then((r) => handleResponse(r)),
+};

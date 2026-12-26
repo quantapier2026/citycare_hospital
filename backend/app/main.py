@@ -1,0 +1,92 @@
+import asyncio
+from contextlib import asynccontextmanager
+import logging
+from fastapi import FastAPI, Request, status
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from app.core.config import settings
+from app.core.database import Base, SessionLocal, engine
+from app.core.security import limiter
+from app.routers import admin, appointments, chat, departments, doctors
+from app.seed import seed_database
+from app.services.email_service import run_due_reminders
+
+logger = logging.getLogger(__name__)
+
+
+async def _reminder_loop():
+    while True:
+        db = SessionLocal()
+        try:
+            run_due_reminders(db)
+        except Exception as exc:
+            logger.warning("Reminder loop error: %s", exc)
+        finally:
+            db.close()
+        await asyncio.sleep(300)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    Base.metadata.create_all(bind=engine)
+    db = SessionLocal()
+    try:
+        seed_database(db)
+    finally:
+        db.close()
+    reminder_task = asyncio.create_task(_reminder_loop())
+    try:
+        yield
+    finally:
+        reminder_task.cancel()
+        try:
+            await reminder_task
+        except asyncio.CancelledError:
+            pass
+
+
+app = FastAPI(
+    title="CityCare Hospital API",
+    description="Backend API for CityCare Hospital Appointment & Reception System",
+    version="1.0.0",
+    lifespan=lifespan,
+)
+
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins_list,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.middleware("http")
+async def security_and_size_middleware(request: Request, call_next):
+    content_length = request.headers.get("content-length")
+    if content_length and int(content_length) > 1_048_576:
+        return JSONResponse(
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+            content={"detail": "Request payload too large (max 1 MB)"},
+        )
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    return response
+
+app.include_router(departments.router)
+app.include_router(doctors.router)
+app.include_router(appointments.router)
+app.include_router(chat.router)
+app.include_router(admin.router)
+
+
+@app.get("/api/health")
+def health_check():
+    return {"status": "ok", "hospital": "CityCare Hospital", "timezone": settings.TIMEZONE}
