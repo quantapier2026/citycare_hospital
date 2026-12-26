@@ -1,12 +1,16 @@
 from datetime import datetime, timedelta
 import json
+import os
 import re
 import secrets
 from typing import Any
 from zoneinfo import ZoneInfo
-import anthropic
+
+from google import genai
+from google.genai import types
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+
 from app.core.config import settings
 from app.models.appointment import Appointment
 from app.models.department import Department
@@ -41,7 +45,7 @@ def _get_session(session_id: str) -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
-# 7 Validated Backend Tool Functions (used by BOTH Claude & Demo Mode)
+# 7 Validated Backend Tool Functions (used by BOTH Gemini & Demo Mode)
 # ---------------------------------------------------------------------------
 
 def tool_get_departments(db: Session) -> list[dict[str, Any]]:
@@ -267,83 +271,89 @@ def tool_cancel_appointment(
 
 
 # ---------------------------------------------------------------------------
-# Claude API Tool Definitions & Runner
+# Gemini API Tool Definitions & Runner
 # ---------------------------------------------------------------------------
 
-CLAUDE_TOOLS = [
-    {
-        "name": "get_departments",
-        "description": "List all hospital departments at CityCare Hospital.",
-        "input_schema": {"type": "object", "properties": {}, "required": []},
-    },
-    {
-        "name": "get_doctors",
-        "description": "Get available doctors, optionally filtered by department name or ID.",
-        "input_schema": {
-            "type": "object",
-            "properties": {"department": {"type": "string", "description": "Department name or ID"}},
-            "required": [],
-        },
-    },
-    {
-        "name": "get_doctor_details",
-        "description": "Get full details for a specific doctor by doctor_id.",
-        "input_schema": {
-            "type": "object",
-            "properties": {"doctor_id": {"type": "string"}},
-            "required": ["doctor_id"],
-        },
-    },
-    {
-        "name": "check_available_slots",
-        "description": "Check real available appointment slots for a doctor on a given YYYY-MM-DD date.",
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "doctor_id": {"type": "string"},
-                "date": {"type": "string", "description": "YYYY-MM-DD"},
+GEMINI_TOOLS = types.Tool(
+    function_declarations=[
+        types.FunctionDeclaration(
+            name="get_departments",
+            description="List all hospital departments at CityCare Hospital.",
+            parameters={"type": "OBJECT", "properties": {}},
+        ),
+        types.FunctionDeclaration(
+            name="get_doctors",
+            description="Get available doctors, optionally filtered by department name or ID.",
+            parameters={
+                "type": "OBJECT",
+                "properties": {
+                    "department": {"type": "STRING", "description": "Department name or ID"}
+                },
             },
-            "required": ["doctor_id", "date"],
-        },
-    },
-    {
-        "name": "create_appointment",
-        "description": "Book an appointment ONLY after the patient has explicitly confirmed the summary.",
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "patient_name": {"type": "string"},
-                "phone": {"type": "string"},
-                "email": {"type": "string"},
-                "doctor_id": {"type": "string"},
-                "date": {"type": "string", "description": "YYYY-MM-DD"},
-                "time": {"type": "string", "description": "e.g. 09:30 AM"},
+        ),
+        types.FunctionDeclaration(
+            name="get_doctor_details",
+            description="Get full details for a specific doctor by doctor_id.",
+            parameters={
+                "type": "OBJECT",
+                "properties": {"doctor_id": {"type": "STRING"}},
+                "required": ["doctor_id"],
             },
-            "required": ["patient_name", "phone", "email", "doctor_id", "date", "time"],
-        },
-    },
-    {
-        "name": "get_appointment",
-        "description": "Look up an existing appointment by its Appointment ID (e.g. CC-20261226-ABCD).",
-        "input_schema": {
-            "type": "object",
-            "properties": {"appointment_id": {"type": "string"}},
-            "required": ["appointment_id"],
-        },
-    },
-    {
-        "name": "cancel_appointment",
-        "description": "Cancel an appointment after verifying the patient's phone number or email.",
-        "input_schema": {
-            "type": "object",
-            "properties": {
-                "appointment_id": {"type": "string"},
-                "verification_details": {"type": "string", "description": "Registered phone or email"},
+        ),
+        types.FunctionDeclaration(
+            name="check_available_slots",
+            description="Check real available appointment slots for a doctor on a given YYYY-MM-DD date.",
+            parameters={
+                "type": "OBJECT",
+                "properties": {
+                    "doctor_id": {"type": "STRING"},
+                    "date": {"type": "STRING", "description": "YYYY-MM-DD"},
+                },
+                "required": ["doctor_id", "date"],
             },
-            "required": ["appointment_id", "verification_details"],
-        },
-    },
-]
+        ),
+        types.FunctionDeclaration(
+            name="create_appointment",
+            description="Book an appointment ONLY after the patient has explicitly confirmed the summary.",
+            parameters={
+                "type": "OBJECT",
+                "properties": {
+                    "patient_name": {"type": "STRING"},
+                    "phone": {"type": "STRING"},
+                    "email": {"type": "STRING"},
+                    "doctor_id": {"type": "STRING"},
+                    "date": {"type": "STRING", "description": "YYYY-MM-DD"},
+                    "time": {"type": "STRING", "description": "e.g. 09:30 AM"},
+                },
+                "required": ["patient_name", "phone", "email", "doctor_id", "date", "time"],
+            },
+        ),
+        types.FunctionDeclaration(
+            name="get_appointment",
+            description="Look up an existing appointment by its Appointment ID (e.g. CC-20261226-ABCD).",
+            parameters={
+                "type": "OBJECT",
+                "properties": {"appointment_id": {"type": "STRING"}},
+                "required": ["appointment_id"],
+            },
+        ),
+        types.FunctionDeclaration(
+            name="cancel_appointment",
+            description="Cancel an appointment after verifying the patient's phone number or email.",
+            parameters={
+                "type": "OBJECT",
+                "properties": {
+                    "appointment_id": {"type": "STRING"},
+                    "verification_details": {
+                        "type": "STRING",
+                        "description": "Registered phone or email",
+                    },
+                },
+                "required": ["appointment_id", "verification_details"],
+            },
+        ),
+    ]
+)
 
 SYSTEM_PROMPT = """You are Maya, the friendly, professional AI Receptionist at CityCare Hospital (a demonstration hospital).
 Rules:
@@ -390,50 +400,56 @@ def _execute_tool(db: Session, name: str, args: dict[str, Any]) -> tuple[Any, st
     return {"error": f"Unknown tool {name}"}, None, None
 
 
-def _run_claude(db: Session, session: dict[str, Any], user_message: str) -> dict[str, Any]:
-    client = anthropic.Anthropic(api_key=settings.ANTHROPIC_API_KEY)
-    history = session["history"]
-    history.append({"role": "user", "content": user_message})
+def _run_gemini(db: Session, session: dict[str, Any], user_message: str, api_key: str) -> dict[str, Any]:
+    client = genai.Client(api_key=api_key)
+    history: list[types.Content] = session["history"]
+    history.append(
+        types.Content(role="user", parts=[types.Part.from_text(text=user_message)])
+    )
 
     ui_type = None
     ui_data = None
+    today_str = datetime.now(IST).strftime("%Y-%m-%d")
 
     for _ in range(5):
-        response = client.messages.create(
-            model="claude-sonnet-4-20250514",
-            max_tokens=800,
-            system=SYSTEM_PROMPT,
-            tools=CLAUDE_TOOLS,
-            messages=history,
+        response = client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=history,
+            config=types.GenerateContentConfig(
+                system_instruction=f"{SYSTEM_PROMPT}\nToday's date (IST): {today_str}.",
+                tools=[GEMINI_TOOLS],
+                temperature=0.4,
+            ),
         )
-        history.append({"role": "assistant", "content": response.content})
 
-        if response.stop_reason != "tool_use":
-            text_parts = [b.text for b in response.content if getattr(b, "type", None) == "text"]
+        candidate = response.candidates[0] if response.candidates else None
+        if candidate and candidate.content:
+            history.append(candidate.content)
+
+        if not response.function_calls:
             return {
-                "mode": "claude",
-                "reply": "\n".join(text_parts) or "How can I assist you further?",
+                "mode": "gemini",
+                "reply": response.text or "How can I assist you further?",
                 "ui_type": ui_type,
                 "ui_data": ui_data,
             }
 
-        tool_results = []
-        for block in response.content:
-            if getattr(block, "type", None) == "tool_use":
-                result, t_type, t_data = _execute_tool(db, block.name, block.input or {})
-                if t_type:
-                    ui_type, ui_data = t_type, t_data
-                tool_results.append(
-                    {
-                        "type": "tool_result",
-                        "tool_use_id": block.id,
-                        "content": json.dumps(result),
-                    }
+        tool_response_parts = []
+        for fn_call in response.function_calls:
+            args = dict(fn_call.args) if fn_call.args else {}
+            result, t_type, t_data = _execute_tool(db, fn_call.name, args)
+            if t_type:
+                ui_type, ui_data = t_type, t_data
+            tool_response_parts.append(
+                types.Part.from_function_response(
+                    name=fn_call.name,
+                    response={"result": result},
                 )
-        history.append({"role": "user", "content": tool_results})
+            )
+        history.append(types.Content(role="user", parts=tool_response_parts))
 
     return {
-        "mode": "claude",
+        "mode": "gemini",
         "reply": "I'm sorry, that took too many steps. Could you please rephrase your request?",
         "ui_type": ui_type,
         "ui_data": ui_data,
@@ -441,7 +457,7 @@ def _run_claude(db: Session, session: dict[str, Any], user_message: str) -> dict
 
 
 # ---------------------------------------------------------------------------
-# Deterministic Demo Mode Receptionist (when ANTHROPIC_API_KEY is absent)
+# Deterministic Demo Mode Receptionist (when GEMINI_API_KEY is absent)
 # ---------------------------------------------------------------------------
 
 def _run_demo_mode(db: Session, session: dict[str, Any], user_message: str) -> dict[str, Any]:
@@ -639,12 +655,13 @@ def _run_demo_mode(db: Session, session: dict[str, Any], user_message: str) -> d
 
 def process_chat_message(db: Session, session_id: str, message: str) -> dict[str, Any]:
     session = _get_session(session_id)
-    if settings.ANTHROPIC_API_KEY:
+    gemini_key = getattr(settings, "GEMINI_API_KEY", "") or os.getenv("GEMINI_API_KEY", "")
+    if gemini_key:
         try:
-            return _run_claude(db, session, message)
+            return _run_gemini(db, session, message, gemini_key)
         except Exception:
-            # Safe fallback to Demo Mode if Claude API fails
+            # Safe fallback to Demo Mode if Gemini API fails
             res = _run_demo_mode(db, session, message)
-            res["reply"] = f"[Claude API unavailable — using Demo Mode]\n{res['reply']}"
+            res["reply"] = f"[Gemini API unavailable — using Demo Mode]\n{res['reply']}"
             return res
     return _run_demo_mode(db, session, message)
