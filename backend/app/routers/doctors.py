@@ -1,7 +1,7 @@
 import json
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy import asc, desc, or_
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 from app.core.database import get_db
 from app.models.department import Department
 from app.models.doctor import Doctor
@@ -32,6 +32,7 @@ def _to_doctor_out(doc: Doctor) -> DoctorOut:
 
 @router.get("", response_model=list[DoctorOut])
 def list_doctors(
+    response: Response,
     department_id: str | None = Query(default=None),
     specialty: str | None = Query(default=None, max_length=150),
     search: str | None = Query(default=None, max_length=120),
@@ -45,7 +46,11 @@ def list_doctors(
     ),
     db: Session = Depends(get_db),
 ):
-    query = db.query(Doctor).join(Department, Doctor.department_id == Department.id, isouter=True)
+    query = (
+        db.query(Doctor)
+        .options(joinedload(Doctor.department))
+        .join(Department, Doctor.department_id == Department.id, isouter=True)
+    )
     if department_id and department_id != "all":
         query = query.filter(Doctor.department_id == department_id)
     if specialty and specialty.strip() and specialty != "all":
@@ -85,12 +90,19 @@ def list_doctors(
             if any(d_day.lower().startswith(day_norm) for d_day in json.loads(d.available_days_json))
         ]
 
+    response.headers["Cache-Control"] = "public, max-age=120, stale-while-revalidate=60"
     return [_to_doctor_out(d) for d in doctors]
 
 
 @router.get("/{doctor_id}", response_model=DoctorOut)
-def get_doctor(doctor_id: str, db: Session = Depends(get_db)):
-    doc = db.query(Doctor).filter(Doctor.id == doctor_id).first()
+def get_doctor(doctor_id: str, response: Response, db: Session = Depends(get_db)):
+    doc = (
+        db.query(Doctor)
+        .options(joinedload(Doctor.department))
+        .filter(Doctor.id == doctor_id)
+        .first()
+    )
     if not doc:
         raise HTTPException(status_code=404, detail="Doctor not found")
+    response.headers["Cache-Control"] = "public, max-age=300, stale-while-revalidate=60"
     return _to_doctor_out(doc)

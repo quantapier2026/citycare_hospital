@@ -14,6 +14,7 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import { usePatientAuth } from '../../context/PatientAuthContext';
+import SEOHead from '../../components/seo/SEOHead';
 
 export default function PatientPortalLayout() {
   const { patient, loading, unreadCount, logout } = usePatientAuth();
@@ -58,6 +59,12 @@ export default function PatientPortalLayout() {
 
   return (
     <div className="min-h-[calc(100vh-5rem)] bg-[#F7FAFC]">
+      <SEOHead
+        title="Patient Portal | CityCare Hospital"
+        description="Private patient portal for CityCare Hospital."
+        canonicalPath="/portal"
+        noindex
+      />
       {/* Mobile Portal Header */}
       <div className="lg:hidden sticky top-20 z-30 bg-[#102D46] text-white px-4 py-3 flex items-center justify-between border-b border-white/10">
         <div className="flex items-center gap-2.5 min-w-0">

@@ -1,5 +1,5 @@
 import json
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.models.department import Department
@@ -9,8 +9,9 @@ router = APIRouter(prefix="/api/departments", tags=["Departments"])
 
 
 @router.get("", response_model=list[DepartmentOut])
-def list_departments(db: Session = Depends(get_db)):
+def list_departments(response: Response, db: Session = Depends(get_db)):
     departments = db.query(Department).order_by(Department.name).all()
+    response.headers["Cache-Control"] = "public, max-age=300, stale-while-revalidate=60"
     return [
         DepartmentOut(
             id=d.id,

@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { MapPin, Phone, Mail, Clock, Send, CheckCircle2, AlertCircle } from 'lucide-react';
 import { HOSPITAL_INFO } from '../data/mockData';
 import { useAccessibility } from '../context/AccessibilityContext';
+import SEOHead from '../components/seo/SEOHead';
+import { buildBreadcrumbSchema, buildHospitalSchema, buildWebPageSchema } from '../utils/seoSchemas';
 
 export default function ContactPage() {
   const { showVisualAlert } = useAccessibility();
@@ -34,6 +36,23 @@ export default function ContactPage() {
 
   return (
     <div className="bg-slate-50 min-h-screen">
+      <SEOHead
+        title="Contact CityCare Hospital | Address, Emergency Helpline &amp; Hours"
+        description="Contact CityCare Hospital at 42 Healthcare Boulevard, Indiranagar, Bengaluru 560038. View reception hours, 24/7 emergency helpline, and send a general inquiry."
+        canonicalPath="/contact"
+        schemas={[
+          buildHospitalSchema(),
+          buildWebPageSchema({
+            title: 'Contact CityCare Hospital',
+            description: 'Address, phone numbers, opening hours, and inquiry form for CityCare Hospital.',
+            path: '/contact',
+          }),
+          buildBreadcrumbSchema([
+            { name: 'Home', path: '/' },
+            { name: 'Contact', path: '/contact' },
+          ]),
+        ]}
+      />
       <section className="bg-[#0A2540] text-white py-14">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <span className="text-xs font-bold uppercase tracking-widest text-sky-300">

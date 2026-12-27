@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Lock, Plus, AlertCircle, ShieldCheck } from 'lucide-react';
 import { api } from '../../services/api';
+import SEOHead from '../../components/seo/SEOHead';
 
 export default function AdminLoginPage() {
   const navigate = useNavigate();
@@ -30,6 +31,12 @@ export default function AdminLoginPage() {
 
   return (
     <div className="min-h-[82vh] flex items-center justify-center bg-[#F4F7FA] px-4 py-12">
+      <SEOHead
+        title="Staff &amp; Admin Login | CityCare Hospital"
+        description="Restricted administrative login for CityCare Hospital."
+        canonicalPath="/admin/login"
+        noindex
+      />
       <div className="w-full max-w-md bg-white rounded-2xl shadow-[0_20px_60px_rgba(16,45,70,0.08)] border border-slate-200 overflow-hidden">
         <div className="bg-[#102D46] text-white px-8 py-7">
           <div className="flex items-center gap-3">

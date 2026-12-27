@@ -19,9 +19,12 @@ import {
   type ApiDoctor,
   type DoctorQueryParams,
 } from '../services/api';
+import SEOHead from '../components/seo/SEOHead';
+import { buildBreadcrumbSchema, buildWebPageSchema } from '../utils/seoSchemas';
+import { buildResponsiveUnsplash } from '../utils/imageOptimize';
 
 const HERO_IMAGE =
-  'https://images.unsplash.com/photo-1582750433449-648ed127bb54?auto=format&fit=crop&w=1400&q=85';
+  'https://images.unsplash.com/photo-1582750433449-648ed127bb54?auto=format&fit=crop&fm=webp&w=800&q=75';
 
 const PAGE_SIZE = 6;
 const DAYS_OF_WEEK = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -226,6 +229,24 @@ export default function DoctorsPage({ onOpenChat }: DoctorsPageProps) {
 
   return (
     <div className="bg-white min-h-screen text-[#172B3A]">
+      <SEOHead
+        title="Find a Doctor | 40 Specialists Across 8 Departments | CityCare Hospital"
+        description="Search and filter CityCare Hospital specialists by department, specialization, experience, consultation fee, and available days. Book outpatient appointments online."
+        canonicalPath="/doctors"
+        ogImage={HERO_IMAGE}
+        schemas={[
+          buildWebPageSchema({
+            title: 'Find a Doctor | CityCare Hospital',
+            description:
+              'Search experienced doctors across Cardiology, Neurology, Orthopaedics, Dermatology, Paediatrics, General Medicine, Gynaecology, and Dentistry.',
+            path: '/doctors',
+          }),
+          buildBreadcrumbSchema([
+            { name: 'Home', path: '/' },
+            { name: 'Doctors', path: '/doctors' },
+          ]),
+        ]}
+      />
       {/* Hero Section */}
       <section className="relative bg-white border-b border-slate-200/80 overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-20">
@@ -307,18 +328,16 @@ export default function DoctorsPage({ onOpenChat }: DoctorsPageProps) {
               </div>
             </motion.div>
 
-            <motion.div
-              initial={{ opacity: 0, scale: 0.98 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.5, delay: 0.08 }}
-              className="lg:col-span-5"
-            >
+            <div className="lg:col-span-5">
               <div className="relative rounded-2xl overflow-hidden border border-slate-200/80 shadow-[0_20px_50px_rgba(16,45,70,0.12)] aspect-[4/3] lg:aspect-[5/6]">
                 <img
-                  src={HERO_IMAGE}
+                  {...buildResponsiveUnsplash(HERO_IMAGE, 640)}
+                  sizes="(max-width: 1024px) 100vw, 40vw"
                   alt="Senior physician at CityCare Hospital reviewing patient care"
                   className="w-full h-full object-cover object-top"
                   loading="eager"
+                  fetchPriority="high"
+                  decoding="async"
                 />
                 <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#102D46]/85 via-[#102D46]/35 to-transparent p-6 text-white">
                   <p className="font-editorial text-xl font-medium leading-snug">
@@ -329,7 +348,7 @@ export default function DoctorsPage({ onOpenChat }: DoctorsPageProps) {
                   </p>
                 </div>
               </div>
-            </motion.div>
+            </div>
           </div>
         </div>
       </section>

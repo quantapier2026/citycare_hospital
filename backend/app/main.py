@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 import logging
 from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
@@ -12,7 +13,7 @@ from app.core.database import Base, SessionLocal, engine
 from app.core.security import limiter
 from app.models import patient as _patient_models  # noqa: F401
 from app.models import hms as _hms_models  # noqa: F401
-from app.routers import admin, analytics, appointments, chat, departments, doctors, hms, patient
+from app.routers import admin, analytics, appointments, chat, departments, doctors, hms, patient, seo
 from app.seed import seed_database
 from app.services.email_service import run_due_reminders
 
@@ -125,6 +126,7 @@ app = FastAPI(
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
+app.add_middleware(GZipMiddleware, minimum_size=500)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins_list,
@@ -156,6 +158,7 @@ app.include_router(admin.router)
 app.include_router(hms.router)
 app.include_router(analytics.router)
 app.include_router(patient.router)
+app.include_router(seo.router)
 
 
 @app.get("/api/health")

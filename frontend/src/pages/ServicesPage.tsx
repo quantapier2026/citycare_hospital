@@ -2,6 +2,8 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Siren, FlaskConical, ScanLine, Pill, Video, CheckCircle2, Clock } from 'lucide-react';
 import { SERVICES } from '../data/mockData';
+import SEOHead from '../components/seo/SEOHead';
+import { buildBreadcrumbSchema, buildWebPageSchema } from '../utils/seoSchemas';
 
 const iconMap: Record<string, typeof Siren> = {
   Siren,
@@ -14,6 +16,22 @@ const iconMap: Record<string, typeof Siren> = {
 export default function ServicesPage() {
   return (
     <div className="bg-slate-50 min-h-screen">
+      <SEOHead
+        title="Hospital Services &amp; 24/7 Emergency Care | CityCare Hospital"
+        description="Explore 24/7 emergency trauma care, NABL-standard pathology laboratories, diagnostic imaging, pharmacy, and tele-consultation services at CityCare Hospital."
+        canonicalPath="/services"
+        schemas={[
+          buildWebPageSchema({
+            title: 'Hospital Services | CityCare Hospital',
+            description: '24/7 emergency care, diagnostics, pharmacy, and clinical support facilities.',
+            path: '/services',
+          }),
+          buildBreadcrumbSchema([
+            { name: 'Home', path: '/' },
+            { name: 'Services', path: '/services' },
+          ]),
+        ]}
+      />
       <section className="bg-[#0A2540] text-white py-14">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <span className="text-xs font-bold uppercase tracking-widest text-sky-300">

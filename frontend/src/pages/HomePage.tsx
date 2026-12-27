@@ -24,6 +24,9 @@ import {
 } from 'lucide-react';
 import { DEPARTMENTS, HOSPITAL_INFO, TESTIMONIALS } from '../data/mockData';
 import { api, type ApiDepartment, type ApiDoctor } from '../services/api';
+import SEOHead from '../components/seo/SEOHead';
+import { buildHospitalSchema, buildWebPageSchema, buildWebSiteSchema } from '../utils/seoSchemas';
+import { buildResponsiveUnsplash } from '../utils/imageOptimize';
 
 interface HomePageProps {
   onOpenChat: () => void;
@@ -132,6 +135,22 @@ export default function HomePage({ onOpenChat }: HomePageProps) {
 
   return (
     <div className="bg-[#FFFFFF] text-[#172B3A]">
+      <SEOHead
+        title="CityCare Hospital | Compassionate Care & Advanced Medicine in Bengaluru"
+        description="Discover expert doctors across 8 medical specialties, 24/7 emergency care, and real-time online appointment booking at CityCare Hospital in Indiranagar, Bengaluru."
+        canonicalPath="/"
+        ogImage="https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&fm=webp&w=1200&q=75"
+        schemas={[
+          buildHospitalSchema(),
+          buildWebSiteSchema(),
+          buildWebPageSchema({
+            title: 'CityCare Hospital | Compassionate Care & Advanced Medicine',
+            description:
+              'Multi-speciality hospital in Bengaluru offering 8 clinical departments, 40 specialists, and online appointment scheduling.',
+            path: '/',
+          }),
+        ]}
+      />
       {/* 1. HERO SECTION */}
       <section className="bg-[#F7FAFC] border-b border-slate-200/80 overflow-hidden">
         <div className="max-w-7xl mx-auto grid lg:grid-cols-12 min-h-[600px] lg:min-h-[640px]">
@@ -194,20 +213,21 @@ export default function HomePage({ onOpenChat }: HomePageProps) {
           </motion.div>
 
           {/* Right Photograph */}
-          <motion.div
-            initial={{ opacity: 0, scale: 1.03 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.75, ease: 'easeOut' }}
-            className="lg:col-span-6 relative min-h-[340px] sm:min-h-[420px] lg:min-h-full bg-[#EAF4FA]"
-          >
+          <div className="lg:col-span-6 relative min-h-[340px] sm:min-h-[420px] lg:min-h-full bg-[#EAF4FA]">
             <img
-              src="https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=1400&q=85"
+              {...buildResponsiveUnsplash(
+                'https://images.unsplash.com/photo-1519494026892-80bbd2d6fd0d?auto=format&fit=crop&w=960&q=75',
+                960
+              )}
+              sizes="(max-width: 1024px) 100vw, 50vw"
               alt="Modern bright corridor and atrium at CityCare Hospital"
               className="absolute inset-0 w-full h-full object-cover"
               fetchPriority="high"
+              loading="eager"
+              decoding="async"
             />
             <div className="absolute inset-0 bg-[#102D46]/10 pointer-events-none" />
-          </motion.div>
+          </div>
         </div>
       </section>
 

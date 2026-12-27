@@ -10,10 +10,23 @@ import {
   ArrowRight,
   Sparkles,
 } from 'lucide-react';
+import SEOHead from '../components/seo/SEOHead';
+import { buildBreadcrumbSchema } from '../utils/seoSchemas';
 
 export default function CaseStudyPage() {
   return (
     <div className="bg-slate-50 min-h-screen">
+      <SEOHead
+        title="Case Study: AI-Powered Hospital Architecture | CityCare Hospital"
+        description="Technical architecture overview of CityCare Hospital's full-stack appointment scheduling, AI receptionist, and patient portal."
+        canonicalPath="/case-study"
+        schemas={[
+          buildBreadcrumbSchema([
+            { name: 'Home', path: '/' },
+            { name: 'Case Study', path: '/case-study' },
+          ]),
+        ]}
+      />
       {/* Hero */}
       <section className="bg-linear-to-br from-[#0A2540] via-[#103457] to-sky-900 text-white py-16 lg:py-24">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">

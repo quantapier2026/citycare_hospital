@@ -6,6 +6,8 @@ import { api, type ApiAppointment, type ApiDepartment, type ApiDoctor } from '..
 import { useAccessibility } from '../context/AccessibilityContext';
 import AccessibleCalendar from '../components/accessibility/AccessibleCalendar';
 import AccessibleModal from '../components/accessibility/AccessibleModal';
+import SEOHead from '../components/seo/SEOHead';
+import { buildBreadcrumbSchema } from '../utils/seoSchemas';
 
 export default function AppointmentPage() {
   const [searchParams] = useSearchParams();
@@ -141,6 +143,18 @@ export default function AppointmentPage() {
 
   return (
     <div className="bg-slate-50 min-h-screen">
+      <SEOHead
+        title="Book an Appointment | CityCare Hospital"
+        description="Schedule an outpatient consultation with a CityCare Hospital specialist using real-time slot availability."
+        canonicalPath="/appointments"
+        noindex
+        schemas={[
+          buildBreadcrumbSchema([
+            { name: 'Home', path: '/' },
+            { name: 'Book Appointment', path: '/appointments' },
+          ]),
+        ]}
+      />
       <section className="bg-[#0A2540] text-white py-14">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <span className="text-xs font-bold uppercase tracking-widest text-sky-300">

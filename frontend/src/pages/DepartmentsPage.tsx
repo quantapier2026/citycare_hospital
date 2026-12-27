@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { CheckCircle2, ArrowRight } from 'lucide-react';
 import { api, type ApiDepartment } from '../services/api';
+import SEOHead from '../components/seo/SEOHead';
+import { buildBreadcrumbSchema, buildDepartmentsSchema, buildWebPageSchema } from '../utils/seoSchemas';
 
 export default function DepartmentsPage() {
   const [departments, setDepartments] = useState<ApiDepartment[]>([]);
@@ -17,6 +19,23 @@ export default function DepartmentsPage() {
 
   return (
     <div className="bg-slate-50 min-h-screen">
+      <SEOHead
+        title="Medical Departments | 8 Clinical Centres | CityCare Hospital"
+        description="Explore CityCare Hospital's 8 specialized medical departments: Cardiology, Neurology, Orthopaedics, Dermatology, Paediatrics, General Medicine, Gynaecology, and Dentistry."
+        canonicalPath="/departments"
+        schemas={[
+          buildDepartmentsSchema(departments),
+          buildWebPageSchema({
+            title: 'Medical Departments | CityCare Hospital',
+            description: 'Explore our 8 clinical departments, core treatments, and department heads.',
+            path: '/departments',
+          }),
+          buildBreadcrumbSchema([
+            { name: 'Home', path: '/' },
+            { name: 'Departments', path: '/departments' },
+          ]),
+        ]}
+      />
       <section className="bg-[#0A2540] text-white py-14">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <span className="text-xs font-bold uppercase tracking-widest text-sky-300">

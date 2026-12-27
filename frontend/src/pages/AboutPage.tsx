@@ -1,9 +1,28 @@
 import { motion } from 'framer-motion';
 import { Building2, Target, Eye, ShieldCheck, Cpu, BedDouble } from 'lucide-react';
+import SEOHead from '../components/seo/SEOHead';
+import { buildBreadcrumbSchema, buildHospitalSchema, buildWebPageSchema } from '../utils/seoSchemas';
 
 export default function AboutPage() {
   return (
     <div className="bg-white">
+      <SEOHead
+        title="About CityCare Hospital | Clinical Excellence &amp; Patient-First Care"
+        description="Learn about CityCare Hospital's mission, 8 medical departments, NABL-aligned diagnostics, and accessible digital patient services in Bengaluru."
+        canonicalPath="/about"
+        schemas={[
+          buildHospitalSchema(),
+          buildWebPageSchema({
+            title: 'About CityCare Hospital',
+            description: 'Modern healthcare built around people in Indiranagar, Bengaluru.',
+            path: '/about',
+          }),
+          buildBreadcrumbSchema([
+            { name: 'Home', path: '/' },
+            { name: 'About Us', path: '/about' },
+          ]),
+        ]}
+      />
       {/* Header */}
       <section className="bg-[#0A2540] text-white py-16 lg:py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

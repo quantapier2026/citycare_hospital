@@ -16,6 +16,8 @@ import {
 } from 'lucide-react';
 import { HOSPITAL_INFO } from '../data/mockData';
 import { api, type ApiDoctor } from '../services/api';
+import SEOHead from '../components/seo/SEOHead';
+import { buildBreadcrumbSchema, buildPhysicianSchema, buildWebPageSchema } from '../utils/seoSchemas';
 
 interface DoctorProfilePageProps {
   onOpenChat?: () => void;
@@ -145,6 +147,26 @@ export default function DoctorProfilePage({ onOpenChat }: DoctorProfilePageProps
 
   return (
     <div className="bg-white min-h-screen text-[#172B3A]">
+      <SEOHead
+        title={`${doctor.name} — ${doctor.department_name} | CityCare Hospital`}
+        description={`Book a consultation with ${doctor.name}, ${doctor.specialty} (${doctor.qualification}) at CityCare Hospital. ${doctor.experience_years} years of experience. Consultation fee ₹${doctor.consultation_fee}.`}
+        canonicalPath={`/doctors/${doctor.id}`}
+        ogType="profile"
+        ogImage={doctor.profile_image}
+        schemas={[
+          buildPhysicianSchema(doctor),
+          buildWebPageSchema({
+            title: `${doctor.name} — ${doctor.department_name} | CityCare Hospital`,
+            description: `${doctor.specialty} specialist at CityCare Hospital with ${doctor.experience_years} years of experience.`,
+            path: `/doctors/${doctor.id}`,
+          }),
+          buildBreadcrumbSchema([
+            { name: 'Home', path: '/' },
+            { name: 'Doctors', path: '/doctors' },
+            { name: doctor.name, path: `/doctors/${doctor.id}` },
+          ]),
+        ]}
+      />
       {/* Breadcrumb Bar */}
       <div className="bg-[#F7FAFC] border-b border-slate-200/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
