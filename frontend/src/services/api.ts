@@ -329,6 +329,24 @@ export interface PatientAuthResponse {
   dev_verification_token?: string | null;
 }
 
+export interface PatientRegisterResponse {
+  patient_id: string;
+  full_name: string;
+  email: string;
+  email_verified: boolean;
+  email_sent: boolean;
+  resend_cooldown_seconds: number;
+  message: string;
+  error?: string | null;
+}
+
+export interface VerificationStatusResponse {
+  exists: boolean;
+  email_verified: boolean;
+  cooldown_seconds: number;
+  email_configured: boolean;
+}
+
 export interface PatientRegisterPayload {
   full_name: string;
   email: string;
@@ -403,13 +421,56 @@ function patientHeaders(token: string | null, hasJson = false): HeadersInit {
 }
 
 export const patientApi = {
-  register: (payload: PatientRegisterPayload): Promise<PatientAuthResponse> =>
-    fetch(`${API_BASE}/api/patient/auth/register`, {
+  register: (payload: PatientRegisterPayload): Promise<PatientRegisterResponse> =>
+    fetch(`${API_BASE}/api/patient/register`, {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
+    }).then((r) => handleResponse<PatientRegisterResponse>(r)),
+
+  sendEmailOtp: (
+    email: string
+  ): Promise<{
+    email_sent: boolean;
+    already_verified: boolean;
+    resend_cooldown_seconds: number;
+    expires_in_minutes?: number;
+    message: string;
+  }> =>
+    fetch(`${API_BASE}/api/patient/send-email-otp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email }),
+    }).then((r) => handleResponse(r)),
+
+  verifyEmailOtp: (email: string, otp: string): Promise<PatientAuthResponse> =>
+    fetch(`${API_BASE}/api/patient/verify-email-otp`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, otp }),
     }).then((r) => handleResponse<PatientAuthResponse>(r)),
+
+  getVerificationStatus: (email: string): Promise<VerificationStatusResponse> =>
+    fetch(`${API_BASE}/api/patient/verification-status?email=${encodeURIComponent(email)}`).then(
+      (r) => handleResponse<VerificationStatusResponse>(r)
+    ),
+
+  changeVerificationEmail: (
+    currentEmail: string,
+    newEmail: string,
+    password: string
+  ): Promise<PatientRegisterResponse> =>
+    fetch(`${API_BASE}/api/patient/change-verification-email`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        current_email: currentEmail,
+        new_email: newEmail,
+        password,
+      }),
+    }).then((r) => handleResponse<PatientRegisterResponse>(r)),
 
   login: (identifier: string, password: string): Promise<PatientAuthResponse> =>
     fetch(`${API_BASE}/api/patient/auth/login`, {

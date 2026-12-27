@@ -4,6 +4,7 @@ import {
   type PatientAuthResponse,
   type PatientProfile,
   type PatientRegisterPayload,
+  type PatientRegisterResponse,
 } from '../services/api';
 
 const TOKEN_STORAGE_KEY = 'citycare_patient_token';
@@ -15,7 +16,8 @@ interface PatientAuthContextValue {
   unreadCount: number;
   setUnreadCount: (count: number) => void;
   login: (identifier: string, password: string) => Promise<PatientAuthResponse>;
-  register: (payload: PatientRegisterPayload) => Promise<PatientAuthResponse>;
+  register: (payload: PatientRegisterPayload) => Promise<PatientRegisterResponse>;
+  completeAuthSession: (res: PatientAuthResponse) => void;
   logout: () => Promise<void>;
   refreshProfile: () => Promise<void>;
   refreshUnreadCount: () => Promise<void>;
@@ -89,23 +91,23 @@ export function PatientAuthProvider({ children }: { children: ReactNode }) {
     refreshProfile();
   }, [refreshProfile]);
 
-  const login = async (identifier: string, password: string) => {
-    const res = await patientApi.login(identifier, password);
+  const completeAuthSession = useCallback((res: PatientAuthResponse) => {
     persistToken(res.access_token);
     setPatient(res.patient);
     patientApi
       .getNotifications(res.access_token, true)
       .then((n) => setUnreadCount(n.unread_count))
       .catch(() => setUnreadCount(0));
+  }, []);
+
+  const login = async (identifier: string, password: string) => {
+    const res = await patientApi.login(identifier, password);
+    completeAuthSession(res);
     return res;
   };
 
   const register = async (payload: PatientRegisterPayload) => {
-    const res = await patientApi.register(payload);
-    persistToken(res.access_token);
-    setPatient(res.patient);
-    setUnreadCount(1);
-    return res;
+    return patientApi.register(payload);
   };
 
   const logout = async () => {
@@ -131,6 +133,7 @@ export function PatientAuthProvider({ children }: { children: ReactNode }) {
         setUnreadCount,
         login,
         register,
+        completeAuthSession,
         logout,
         refreshProfile,
         refreshUnreadCount,

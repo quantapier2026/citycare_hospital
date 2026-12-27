@@ -163,6 +163,11 @@ def get_current_patient(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Your session has expired or is invalid. Please log in again.",
         )
+    if not patient.email_verified:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Email verification required. Please verify your email address before accessing the Patient Portal.",
+        )
     return patient
 
 

@@ -18,6 +18,7 @@ import AdminDashboardPage from './pages/admin/AdminDashboardPage';
 import CaseStudyPage from './pages/CaseStudyPage';
 import PatientLoginPage from './pages/patient/PatientLoginPage';
 import PatientRegisterPage from './pages/patient/PatientRegisterPage';
+import PatientVerifyEmailPage from './pages/patient/PatientVerifyEmailPage';
 import PatientPortalLayout from './pages/patient/PatientPortalLayout';
 import PatientDashboardPage from './pages/patient/PatientDashboardPage';
 import PatientBookAppointmentPage from './pages/patient/PatientBookAppointmentPage';
@@ -61,6 +62,7 @@ export default function App() {
                 {/* Patient Portal Routes */}
                 <Route path="/portal/login" element={<PatientLoginPage />} />
                 <Route path="/portal/register" element={<PatientRegisterPage />} />
+                <Route path="/portal/verify-email" element={<PatientVerifyEmailPage />} />
                 <Route path="/portal" element={<PatientPortalLayout />}>
                   <Route index element={<Navigate to="/portal/dashboard" replace />} />
                   <Route path="dashboard" element={<PatientDashboardPage />} />

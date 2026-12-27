@@ -35,7 +35,7 @@ export default function PatientRegisterPage() {
     }
     setLoading(true);
     try {
-      await register({
+      const res = await register({
         full_name: fullName.trim(),
         email: email.trim().toLowerCase(),
         phone: phone.trim(),
@@ -44,7 +44,16 @@ export default function PatientRegisterPage() {
         password,
         confirm_password: confirmPassword,
       });
-      navigate('/portal/dashboard', { replace: true });
+      navigate(`/portal/verify-email?email=${encodeURIComponent(res.email)}`, {
+        replace: true,
+        state: {
+          email: res.email,
+          cooldown: res.resend_cooldown_seconds,
+          emailSent: res.email_sent,
+          message: res.message,
+          error: res.error || null,
+        },
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Registration failed');
     } finally {

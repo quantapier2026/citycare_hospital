@@ -25,6 +25,7 @@ from app.models.department import Department
 from app.models.doctor import Doctor
 from app.models.notification import EmailNotification
 from app.models.patient import (
+    EmailVerificationOTP,
     PasswordResetToken,
     Patient,
     PatientAuditLog,
@@ -32,6 +33,7 @@ from app.models.patient import (
     PatientSession,
 )
 from app.schemas.patient import (
+    ChangeVerificationEmailIn,
     PatientAppointmentOut,
     PatientAuthOut,
     PatientBookAppointmentIn,
@@ -46,12 +48,26 @@ from app.schemas.patient import (
     PatientProfileOut,
     PatientProfileUpdateIn,
     PatientRegisterIn,
+    PatientRegisterOut,
     PatientRescheduleIn,
     PatientResetPasswordIn,
     PatientVerifyEmailIn,
+    SendEmailOTPIn,
+    VerificationStatusOut,
+    VerifyEmailOTPIn,
     normalize_phone_digits,
 )
 from app.services.email_service import send_appointment_email
+from app.services.resend_service import (
+    OTP_EXPIRY_MINUTES,
+    OTP_MAX_ATTEMPTS,
+    OTP_RESEND_COOLDOWN_SECONDS,
+    generate_otp,
+    hash_otp,
+    is_resend_configured,
+    send_otp_email_via_resend,
+    verify_otp_hash,
+)
 
 router = APIRouter(prefix="/api/patient", tags=["Patient Portal"])
 IST = ZoneInfo("Asia/Kolkata")
@@ -282,14 +298,89 @@ def _get_patient_appointments_enriched(
 # ---------------- AUTH ENDPOINTS ----------------
 
 
-@router.post("/auth/register", response_model=PatientAuthOut, status_code=status.HTTP_201_CREATED)
-@limiter.limit("10/minute")
-def register_patient(
+def _get_resend_cooldown_remaining(db: Session, patient_id: str) -> int:
+    latest = (
+        db.query(EmailVerificationOTP)
+        .filter(EmailVerificationOTP.patient_id == patient_id)
+        .order_by(EmailVerificationOTP.created_at.desc(), EmailVerificationOTP.id.desc())
+        .first()
+    )
+    if not latest:
+        return 0
+    created = latest.created_at
+    if created.tzinfo is None:
+        created = created.replace(tzinfo=timezone.utc)
+    elapsed = (datetime.now(timezone.utc) - created).total_seconds()
+    remaining = int(OTP_RESEND_COOLDOWN_SECONDS - elapsed)
+    return max(0, remaining)
+
+
+def _issue_and_send_otp(
+    db: Session,
+    patient: Patient,
+    ip_address: str = "",
+) -> tuple[bool, str | None, int]:
+    """Invalidate previous OTPs, store new hashed OTP, and send via Resend.
+
+    Returns (email_sent, error_message, cooldown_seconds).
+    Never logs or returns the raw OTP.
+    """
+    now_utc = datetime.now(timezone.utc)
+    db.query(EmailVerificationOTP).filter(
+        EmailVerificationOTP.patient_id == patient.id,
+        EmailVerificationOTP.used == False,  # noqa: E712
+        EmailVerificationOTP.invalidated == False,  # noqa: E712
+    ).update({"invalidated": True})
+
+    otp = generate_otp()
+    otp_record = EmailVerificationOTP(
+        patient_id=patient.id,
+        email=patient.email.lower(),
+        otp_hash=hash_otp(otp, patient.id, patient.email),
+        expires_at=now_utc + timedelta(minutes=OTP_EXPIRY_MINUTES),
+        attempts=0,
+        used=False,
+        invalidated=False,
+    )
+    db.add(otp_record)
+    db.commit()
+    db.refresh(otp_record)
+
+    first_name = patient.full_name.split()[0] if patient.full_name else "Patient"
+    sent, message_id, err = send_otp_email_via_resend(patient.email, first_name, otp)
+
+    if not sent:
+        # Remove the unsent OTP record so the user isn't locked out by a cooldown on provider failure
+        db.delete(otp_record)
+        db.commit()
+        _log_patient_action(
+            db,
+            patient.id,
+            "EMAIL_OTP_SEND_FAILED",
+            "patient",
+            patient.id,
+            err or "Resend delivery failed",
+            ip_address,
+        )
+        return False, err or "Failed to send verification email.", 0
+
+    _log_patient_action(
+        db,
+        patient.id,
+        "EMAIL_OTP_SENT",
+        "patient",
+        patient.id,
+        f"Resend message accepted (id={message_id})",
+        ip_address,
+    )
+    return True, None, OTP_RESEND_COOLDOWN_SECONDS
+
+
+def _register_patient_impl(
     request: Request,
-    response: Response,
     payload: PatientRegisterIn,
-    db: Session = Depends(get_db),
-):
+    db: Session,
+) -> PatientRegisterOut:
     digits = normalize_phone_digits(payload.phone)
     if db.query(Patient).filter(Patient.email == payload.email).first():
         raise HTTPException(
@@ -302,7 +393,6 @@ def register_patient(
             detail="An account with this mobile number already exists.",
         )
 
-    raw_verify_token = secrets.token_urlsafe(32)
     patient = Patient(
         id=f"PAT-{secrets.token_hex(6).upper()}",
         full_name=payload.full_name,
@@ -313,7 +403,7 @@ def register_patient(
         gender=payload.gender.strip(),
         hashed_password=hash_password(payload.password),
         email_verified=False,
-        email_verification_token_hash=hash_token(raw_verify_token),
+        is_active=True,
     )
     db.add(patient)
     try:
@@ -326,29 +416,277 @@ def register_patient(
             detail="Email or mobile number is already registered.",
         )
 
-    # Link any prior guest appointments matching the verified-format email or phone
+    _log_patient_action(
+        db,
+        patient.id,
+        "REGISTER_PENDING_VERIFICATION",
+        "patient",
+        patient.id,
+        "Patient registered; awaiting email OTP verification",
+        _client_ip(request),
+    )
+
+    email_sent, send_err, cooldown = _issue_and_send_otp(db, patient, _client_ip(request))
+    if email_sent:
+        message = "Account created. A 6-digit verification code has been sent to your email address."
+    else:
+        message = send_err or "Account created, but we could not send the verification email. Please try again."
+
+    return PatientRegisterOut(
+        patient_id=patient.id,
+        full_name=patient.full_name,
+        email=patient.email,
+        email_verified=False,
+        email_sent=email_sent,
+        resend_cooldown_seconds=cooldown,
+        message=message,
+        error=send_err if not email_sent else None,
+    )
+
+
+@router.post("/register", response_model=PatientRegisterOut, status_code=status.HTTP_201_CREATED)
+@limiter.limit("10/minute")
+def register_patient_v2(
+    request: Request,
+    payload: PatientRegisterIn,
+    db: Session = Depends(get_db),
+):
+    return _register_patient_impl(request, payload, db)
+
+
+@router.post("/auth/register", response_model=PatientRegisterOut, status_code=status.HTTP_201_CREATED)
+@limiter.limit("10/minute")
+def register_patient(
+    request: Request,
+    payload: PatientRegisterIn,
+    db: Session = Depends(get_db),
+):
+    return _register_patient_impl(request, payload, db)
+
+
+@router.post("/send-email-otp")
+@limiter.limit("6/minute")
+def send_email_otp(
+    request: Request,
+    payload: SendEmailOTPIn,
+    db: Session = Depends(get_db),
+):
+    patient = db.query(Patient).filter(Patient.email == payload.email).first()
+    if not patient:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No patient account found with that email address.",
+        )
+    if patient.email_verified:
+        return {
+            "email_sent": False,
+            "already_verified": True,
+            "resend_cooldown_seconds": 0,
+            "message": "Your email address is already verified. You can sign in now.",
+        }
+
+    cooldown = _get_resend_cooldown_remaining(db, patient.id)
+    if cooldown > 0:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Please wait {cooldown} seconds before requesting a new verification code.",
+        )
+
+    sent, err, next_cooldown = _issue_and_send_otp(db, patient, _client_ip(request))
+    if not sent:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=err or "Could not send verification email via Resend. Please try again later.",
+        )
+
+    return {
+        "email_sent": True,
+        "already_verified": False,
+        "resend_cooldown_seconds": next_cooldown,
+        "expires_in_minutes": OTP_EXPIRY_MINUTES,
+        "message": "A new 6-digit verification code has been sent to your email address.",
+    }
+
+
+@router.post("/verify-email-otp", response_model=PatientAuthOut)
+@limiter.limit("15/minute")
+def verify_email_otp(
+    request: Request,
+    response: Response,
+    payload: VerifyEmailOTPIn,
+    db: Session = Depends(get_db),
+):
+    patient = db.query(Patient).filter(Patient.email == payload.email).first()
+    if not patient:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No patient account found with that email address.",
+        )
+    if patient.email_verified:
+        token = _create_session_and_token(db, patient, request, response)
+        return PatientAuthOut(access_token=token, patient=_to_profile_out(patient))
+
+    otp_rec = (
+        db.query(EmailVerificationOTP)
+        .filter(
+            EmailVerificationOTP.patient_id == patient.id,
+            EmailVerificationOTP.email == patient.email.lower(),
+            EmailVerificationOTP.used == False,  # noqa: E712
+            EmailVerificationOTP.invalidated == False,  # noqa: E712
+        )
+        .order_by(EmailVerificationOTP.created_at.desc(), EmailVerificationOTP.id.desc())
+        .first()
+    )
+    if not otp_rec:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No active verification code found. Please request a new OTP.",
+        )
+
+    exp = otp_rec.expires_at
+    if exp.tzinfo is None:
+        exp = exp.replace(tzinfo=timezone.utc)
+    if exp <= datetime.now(timezone.utc):
+        otp_rec.invalidated = True
+        db.commit()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This verification code has expired. Please request a new OTP.",
+        )
+
+    if otp_rec.attempts >= OTP_MAX_ATTEMPTS:
+        otp_rec.invalidated = True
+        db.commit()
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many incorrect attempts. Please request a new verification code.",
+        )
+
+    if not verify_otp_hash(payload.otp, patient.id, patient.email, otp_rec.otp_hash):
+        otp_rec.attempts += 1
+        remaining = max(0, OTP_MAX_ATTEMPTS - otp_rec.attempts)
+        if otp_rec.attempts >= OTP_MAX_ATTEMPTS:
+            otp_rec.invalidated = True
+        db.commit()
+        _log_patient_action(
+            db,
+            patient.id,
+            "EMAIL_OTP_FAILED",
+            "patient",
+            patient.id,
+            f"Incorrect OTP attempt ({otp_rec.attempts}/{OTP_MAX_ATTEMPTS})",
+            _client_ip(request),
+        )
+        if remaining == 0:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Maximum incorrect attempts reached. Please request a new verification code.",
+            )
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Incorrect verification code. {remaining} attempt{'s' if remaining != 1 else ''} remaining.",
+        )
+
+    # Verification succeeded!
+    otp_rec.used = True
+    patient.email_verified = True
+    patient.email_verification_token_hash = None
+    db.commit()
+    db.refresh(patient)
+
     _create_notification(
         db,
         patient.id,
         "announcement",
         "Welcome to CityCare Patient Portal",
-        "Your account is active. You can now book appointments, check live schedules, reschedule visits, and receive timely reminders.",
+        "Your email address has been verified and your account is now active. You can book appointments, reschedule visits, and receive reminders.",
     )
     _log_patient_action(
         db,
         patient.id,
-        "REGISTER",
+        "EMAIL_VERIFIED_OTP",
         "patient",
         patient.id,
-        "Patient registered an account",
+        "Email verified via 6-digit OTP; account activated",
         _client_ip(request),
     )
 
     token = _create_session_and_token(db, patient, request, response)
-    return PatientAuthOut(
-        access_token=token,
-        patient=_to_profile_out(patient),
-        dev_verification_token=raw_verify_token if settings.EMAIL_MODE == "dev" else None,
+    return PatientAuthOut(access_token=token, patient=_to_profile_out(patient))
+
+
+@router.get("/verification-status", response_model=VerificationStatusOut)
+@limiter.limit("30/minute")
+def get_verification_status(
+    request: Request,
+    email: str = Query(..., min_length=5, max_length=150),
+    db: Session = Depends(get_db),
+):
+    cleaned = email.strip().lower()
+    patient = db.query(Patient).filter(Patient.email == cleaned).first()
+    if not patient:
+        return VerificationStatusOut(
+            exists=False,
+            email_verified=False,
+            cooldown_seconds=0,
+            email_configured=is_resend_configured(),
+        )
+    cooldown = 0 if patient.email_verified else _get_resend_cooldown_remaining(db, patient.id)
+    return VerificationStatusOut(
+        exists=True,
+        email_verified=patient.email_verified,
+        cooldown_seconds=cooldown,
+        email_configured=is_resend_configured(),
+    )
+
+
+@router.post("/change-verification-email", response_model=PatientRegisterOut)
+@limiter.limit("5/minute")
+def change_verification_email(
+    request: Request,
+    payload: ChangeVerificationEmailIn,
+    db: Session = Depends(get_db),
+):
+    patient = db.query(Patient).filter(Patient.email == payload.current_email).first()
+    if not patient or not verify_password(payload.password, patient.hashed_password):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Invalid current email or password.",
+        )
+    if patient.email_verified:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This account is already verified. Update your email from My Profile.",
+        )
+    if payload.new_email == patient.email:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="New email address must be different from the current email address.",
+        )
+    if db.query(Patient).filter(Patient.email == payload.new_email, Patient.id != patient.id).first():
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="That email address is already registered to another account.",
+        )
+
+    patient.email = payload.new_email
+    db.commit()
+    db.refresh(patient)
+
+    email_sent, send_err, cooldown = _issue_and_send_otp(db, patient, _client_ip(request))
+    return PatientRegisterOut(
+        patient_id=patient.id,
+        full_name=patient.full_name,
+        email=patient.email,
+        email_verified=False,
+        email_sent=email_sent,
+        resend_cooldown_seconds=cooldown,
+        message=(
+            "Email updated. A new 6-digit verification code has been sent."
+            if email_sent
+            else (send_err or "Email updated, but failed to send the verification code.")
+        ),
+        error=send_err if not email_sent else None,
     )
 
 
@@ -384,6 +722,21 @@ def login_patient(
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email/mobile number or password.",
+        )
+
+    if not patient.email_verified:
+        _log_patient_action(
+            db,
+            patient.id,
+            "LOGIN_BLOCKED_UNVERIFIED",
+            "patient",
+            patient.id,
+            "Login blocked until email OTP verification is completed",
+            _client_ip(request),
+        )
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"EMAIL_NOT_VERIFIED:{patient.email}",
         )
 
     token = _create_session_and_token(db, patient, request, response)

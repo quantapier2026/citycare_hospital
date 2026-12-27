@@ -46,7 +46,20 @@ export default function PatientLoginPage() {
       await login(identifier.trim(), password);
       navigate('/portal/dashboard', { replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to sign in');
+      const msg = err instanceof Error ? err.message : 'Unable to sign in';
+      if (msg.startsWith('EMAIL_NOT_VERIFIED:')) {
+        const pendingEmail = msg.slice('EMAIL_NOT_VERIFIED:'.length).trim();
+        navigate(`/portal/verify-email?email=${encodeURIComponent(pendingEmail)}`, {
+          state: {
+            email: pendingEmail,
+            emailSent: false,
+            error:
+              'Your email address is not verified yet. Enter the 6-digit OTP or click Resend OTP below.',
+          },
+        });
+        return;
+      }
+      setError(msg);
     } finally {
       setLoading(false);
     }

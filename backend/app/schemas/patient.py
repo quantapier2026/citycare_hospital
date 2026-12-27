@@ -25,7 +25,7 @@ class PatientRegisterIn(BaseModel):
     full_name: str = Field(min_length=2, max_length=120)
     email: str = Field(min_length=5, max_length=150)
     phone: str = Field(min_length=10, max_length=25)
-    date_of_birth: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    date_of_birth: str = Field(default="", max_length=10)
     gender: str = Field(default="", max_length=30)
     password: str = Field(min_length=8, max_length=128)
     confirm_password: str = Field(min_length=8, max_length=128)
@@ -55,13 +55,18 @@ class PatientRegisterIn(BaseModel):
     @field_validator("date_of_birth")
     @classmethod
     def check_dob(cls, v: str) -> str:
+        cleaned = v.strip()
+        if not cleaned:
+            return ""
+        if not re.match(r"^\d{4}-\d{2}-\d{2}$", cleaned):
+            raise ValueError("Date of birth must be in YYYY-MM-DD format")
         today = datetime.now(ZoneInfo("Asia/Kolkata")).date()
-        dob = datetime.strptime(v, "%Y-%m-%d").date()
+        dob = datetime.strptime(cleaned, "%Y-%m-%d").date()
         if dob > today:
             raise ValueError("Date of birth cannot be in the future")
         if dob.year < 1900:
             raise ValueError("Please enter a valid date of birth")
-        return v
+        return cleaned
 
     @field_validator("password")
     @classmethod
@@ -75,6 +80,63 @@ class PatientRegisterIn(BaseModel):
         if pw is not None and v != pw:
             raise ValueError("Passwords do not match")
         return v
+
+
+class PatientRegisterOut(BaseModel):
+    patient_id: str
+    full_name: str
+    email: str
+    email_verified: bool
+    email_sent: bool
+    resend_cooldown_seconds: int
+    message: str
+    error: str | None = None
+
+
+class SendEmailOTPIn(BaseModel):
+    email: str = Field(min_length=5, max_length=150)
+
+    @field_validator("email")
+    @classmethod
+    def check_email(cls, v: str) -> str:
+        cleaned = v.strip().lower()
+        if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", cleaned):
+            raise ValueError("Please enter a valid email address")
+        return cleaned
+
+
+class VerifyEmailOTPIn(BaseModel):
+    email: str = Field(min_length=5, max_length=150)
+    otp: str = Field(pattern=r"^\d{6}$")
+
+    @field_validator("email")
+    @classmethod
+    def check_email(cls, v: str) -> str:
+        cleaned = v.strip().lower()
+        if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", cleaned):
+            raise ValueError("Please enter a valid email address")
+        return cleaned
+
+
+class VerificationStatusOut(BaseModel):
+    exists: bool
+    email_verified: bool
+    cooldown_seconds: int
+    email_configured: bool
+
+
+class ChangeVerificationEmailIn(BaseModel):
+    current_email: str = Field(min_length=5, max_length=150)
+    new_email: str = Field(min_length=5, max_length=150)
+    password: str = Field(min_length=1, max_length=128)
+
+    @field_validator("current_email", "new_email")
+    @classmethod
+    def check_email(cls, v: str) -> str:
+        cleaned = v.strip().lower()
+        if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", cleaned):
+            raise ValueError("Please enter a valid email address")
+        return cleaned
 
 
 class PatientLoginIn(BaseModel):
