@@ -65,7 +65,7 @@ export interface ApiAppointment {
 
 export interface ChatResponse {
   session_id: string;
-  mode: 'claude' | 'demo';
+  mode: 'gemini' | 'claude' | 'demo';
   reply: string;
   ui_type?: 'doctors' | 'slots' | 'summary' | 'confirmation' | 'appointment' | null;
   ui_data?: any;

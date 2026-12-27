@@ -711,11 +711,13 @@ def _run_demo_mode(db: Session, session: dict[str, Any], user_message: str) -> d
 
 def process_chat_message(db: Session, session_id: str, message: str) -> dict[str, Any]:
     session = _get_session(session_id)
-    gemini_key = getattr(settings, "GEMINI_API_KEY", "") or os.getenv("GEMINI_API_KEY", "")
+    gemini_key = (getattr(settings, "GEMINI_API_KEY", "") or os.getenv("GEMINI_API_KEY", "")).strip()
     if gemini_key and genai is not None and types is not None:
         try:
             return _run_gemini(db, session, message, gemini_key)
-        except Exception:
+        except Exception as exc:
+            import logging
+            logging.getLogger(__name__).warning("Gemini API call failed, falling back to Demo Mode: %s", exc)
             # Safe fallback to Demo Mode if Gemini API fails
             res = _run_demo_mode(db, session, message)
             res["reply"] = f"[Gemini API unavailable — using Demo Mode]\n{res['reply']}"

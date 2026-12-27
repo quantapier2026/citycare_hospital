@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
     ADMIN_DEFAULT_USERNAME: str = "admin"
     ADMIN_DEFAULT_PASSWORD: str = "CityCareAdmin@2026"
+    GEMINI_API_KEY: str = ""
     ANTHROPIC_API_KEY: str = ""
     EMAIL_MODE: str = "dev"  # "dev" or "smtp"
     SMTP_HOST: str = ""

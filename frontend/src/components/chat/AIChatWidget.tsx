@@ -61,7 +61,7 @@ export default function AIChatWidget({ isOpen: controlledOpen, onOpenChange }: A
 
   const { announce, t } = useAccessibility();
   const [sessionId] = useState(() => `sess-${Math.random().toString(36).slice(2, 10)}`);
-  const [mode, setMode] = useState<'claude' | 'demo'>('demo');
+  const [mode, setMode] = useState<'gemini' | 'claude' | 'demo'>('demo');
   const [messages, setMessages] = useState<Message[]>(INITIAL_MESSAGES);
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
@@ -158,10 +158,12 @@ export default function AIChatWidget({ isOpen: controlledOpen, onOpenChange }: A
                     <h2 id="maya-chat-title" className="font-semibold text-sm">
                       {t.chat.title}
                     </h2>
-                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-sky-500/20 text-sky-200">
-                      <Sparkles className="w-2.5 h-2.5" aria-hidden="true" />
-                      {mode === 'claude' ? 'Claude AI' : 'Demo Mode'}
-                    </span>
+                    {mode === 'demo' && (
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-sky-500/20 text-sky-200">
+                        <Sparkles className="w-2.5 h-2.5" aria-hidden="true" />
+                        Demo Mode
+                      </span>
+                    )}
                   </div>
                   <p className="text-[11px] text-sky-100">{t.chat.textAlternativeNote}</p>
                 </div>
