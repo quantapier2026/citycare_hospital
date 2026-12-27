@@ -12,7 +12,7 @@ from app.core.database import Base, SessionLocal, engine
 from app.core.security import limiter
 from app.models import patient as _patient_models  # noqa: F401
 from app.models import hms as _hms_models  # noqa: F401
-from app.routers import admin, appointments, chat, departments, doctors, hms, patient
+from app.routers import admin, analytics, appointments, chat, departments, doctors, hms, patient
 from app.seed import seed_database
 from app.services.email_service import run_due_reminders
 
@@ -154,6 +154,7 @@ app.include_router(appointments.router)
 app.include_router(chat.router)
 app.include_router(admin.router)
 app.include_router(hms.router)
+app.include_router(analytics.router)
 app.include_router(patient.router)
 
 

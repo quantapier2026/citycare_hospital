@@ -12,3 +12,5 @@ pytest
 httpx
 psycopg2-binary
 google-genai
+openpyxl
+reportlab

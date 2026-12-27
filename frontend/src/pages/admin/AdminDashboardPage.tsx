@@ -11,6 +11,7 @@ import {
   Bot,
   Bell,
   BarChart3,
+  TrendingUp,
   ShieldCheck,
   Settings,
   LogOut,
@@ -40,12 +41,13 @@ import StaffModule from './components/StaffModule';
 import FinancialsModule from './components/FinancialsModule';
 import ChatbotModule from './components/ChatbotModule';
 import NotificationsModule from './components/NotificationsModule';
-import ReportsModule from './components/ReportsModule';
+import AnalyticsDashboardModule from './components/analytics/AnalyticsDashboardModule';
 import AuditLogsModule from './components/AuditLogsModule';
 import SettingsModule from './components/SettingsModule';
 
 type Tab =
   | 'overview'
+  | 'analytics'
   | 'patients'
   | 'doctors'
   | 'appointments'
@@ -60,6 +62,7 @@ type Tab =
 
 const NAV_ITEMS: { key: Tab; label: string; icon: any; roles: string[] }[] = [
   { key: 'overview', label: 'Overview', icon: LayoutDashboard, roles: ['super_admin', 'hospital_admin', 'receptionist', 'doctor'] },
+  { key: 'analytics', label: 'Analytics', icon: TrendingUp, roles: ['super_admin', 'hospital_admin'] },
   { key: 'patients', label: 'Patients', icon: Users, roles: ['super_admin', 'hospital_admin', 'receptionist'] },
   { key: 'doctors', label: 'Doctors & Leave', icon: Stethoscope, roles: ['super_admin', 'hospital_admin'] },
   { key: 'appointments', label: 'Appointments', icon: CalendarDays, roles: ['super_admin', 'hospital_admin', 'receptionist', 'doctor'] },
@@ -494,6 +497,14 @@ export default function AdminDashboardPage() {
         {/* Active Module Body */}
         <main className="flex-1 p-4 sm:p-6 max-w-[1600px] w-full mx-auto">
           {tab === 'overview' && <OverviewModule token={token} />}
+          {tab === 'analytics' && (
+            <AnalyticsDashboardModule
+              token={token}
+              departments={departments}
+              doctors={doctors}
+              notify={notify}
+            />
+          )}
           {tab === 'patients' && <PatientsModule token={token} role={role} notify={notify} />}
           {tab === 'appointments' && (
             <AppointmentsCalendarModule
@@ -524,7 +535,15 @@ export default function AdminDashboardPage() {
           {tab === 'financials' && <FinancialsModule token={token} />}
           {tab === 'chatbot' && <ChatbotModule token={token} notify={notify} />}
           {tab === 'notifications' && <NotificationsModule token={token} notify={notify} />}
-          {tab === 'reports' && <ReportsModule token={token} notify={notify} />}
+          {tab === 'reports' && (
+            <AnalyticsDashboardModule
+              token={token}
+              departments={departments}
+              doctors={doctors}
+              initialSection="reports"
+              notify={notify}
+            />
+          )}
           {tab === 'audit' && <AuditLogsModule logs={auditLogs} />}
           {tab === 'settings' && <SettingsModule token={token} role={role} notify={notify} />}
 
