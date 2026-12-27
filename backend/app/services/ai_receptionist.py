@@ -438,7 +438,7 @@ def _run_gemini(db: Session, session: dict[str, Any], user_message: str, api_key
 
     for _ in range(5):
         response = client.models.generate_content(
-            model="gemini-2.5-flash",
+            model="gemini-3.5-flash-lite",
             contents=history,
             config=types.GenerateContentConfig(
                 system_instruction=f"{SYSTEM_PROMPT}\nToday's date (IST): {today_str}.",
