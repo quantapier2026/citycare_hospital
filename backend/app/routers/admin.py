@@ -93,19 +93,20 @@ def admin_login(
     payload: AdminLoginRequest,
     db: Session = Depends(get_db),
 ):
-    admin = db.query(AdminUser).filter(AdminUser.username == payload.username).first()
-    if not admin or not admin.is_active or not verify_password(payload.password, admin.hashed_password):
+    admin = db.query(AdminUser).filter(AdminUser.username == payload.username.strip()).first()
+    if not admin or admin.is_active is False or not verify_password(payload.password, admin.hashed_password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid username or password",
         )
-    token = create_access_token(subject=admin.username, role=admin.role)
-    _log_action(db, admin.username, "LOGIN", "admin", admin.username, f"role={admin.role} logged in")
+    role_val = admin.role or "super_admin"
+    token = create_access_token(subject=admin.username, role=role_val)
+    _log_action(db, admin.username, "LOGIN", "admin", admin.username, f"role={role_val} logged in")
     return AdminTokenOut(
         access_token=token,
         username=admin.username,
-        full_name=admin.full_name,
-        role=admin.role,
+        full_name=admin.full_name or admin.username,
+        role=role_val,
         doctor_id=admin.doctor_id,
     )
 

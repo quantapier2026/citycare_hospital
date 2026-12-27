@@ -64,6 +64,14 @@ def _ensure_appointment_patient_column() -> None:
 def _ensure_hms_columns() -> None:
     inspector = inspect(engine)
     tables = inspector.get_table_names()
+    is_postgres = engine.dialect.name == "postgresql"
+    bool_default = "TRUE" if is_postgres else "1"
+    ts_col_def = (
+        "TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP"
+        if is_postgres
+        else "DATETIME NOT NULL DEFAULT '2026-01-01 00:00:00'"
+    )
+
     with engine.begin() as conn:
         if "admin_users" in tables:
             cols = {c["name"] for c in inspector.get_columns("admin_users")}
@@ -76,9 +84,9 @@ def _ensure_hms_columns() -> None:
             if "doctor_id" not in cols:
                 conn.execute(text("ALTER TABLE admin_users ADD COLUMN doctor_id VARCHAR(50) NULL"))
             if "is_active" not in cols:
-                conn.execute(text("ALTER TABLE admin_users ADD COLUMN is_active BOOLEAN NOT NULL DEFAULT 1"))
+                conn.execute(text(f"ALTER TABLE admin_users ADD COLUMN is_active BOOLEAN NOT NULL DEFAULT {bool_default}"))
             if "created_at" not in cols:
-                conn.execute(text("ALTER TABLE admin_users ADD COLUMN created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP"))
+                conn.execute(text(f"ALTER TABLE admin_users ADD COLUMN created_at {ts_col_def}"))
         if "admin_audit_logs" in tables:
             cols = {c["name"] for c in inspector.get_columns("admin_audit_logs")}
             if "user_role" not in cols:
