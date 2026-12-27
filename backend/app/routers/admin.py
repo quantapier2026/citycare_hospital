@@ -1,3 +1,6 @@
+# Core Admin router (/api/admin/*):
+# Provides role-aware staff login/logout, enhanced dashboard stats, appointment CRUD & CSV export,
+# doctor CRUD & leave/slot blocking, department toggles, audit logs, and email notification controls.
 import csv
 from datetime import datetime, timedelta
 import io

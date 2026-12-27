@@ -4,6 +4,8 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.core.database import Base
 
 
+# ORM model for a registered Patient Portal user.
+# Stores profile fields, bcrypt password hash, email verification state, and notification preferences.
 class Patient(Base):
     __tablename__ = "patients"
 
@@ -38,6 +40,8 @@ class Patient(Base):
     notifications = relationship("PatientNotification", back_populates="patient", cascade="all, delete-orphan")
 
 
+# Tracks active patient login sessions by JWT `jti` so logout or password reset
+# can immediately revoke tokens server-side.
 class PatientSession(Base):
     __tablename__ = "patient_sessions"
 
@@ -58,6 +62,7 @@ class PatientSession(Base):
     patient = relationship("Patient", back_populates="sessions")
 
 
+# Stores single-use, SHA-256 hashed password reset tokens with 30-minute expiration.
 class PasswordResetToken(Base):
     __tablename__ = "patient_password_reset_tokens"
 
@@ -75,6 +80,8 @@ class PasswordResetToken(Base):
     )
 
 
+# Stores HMAC-SHA256 hashed 6-digit email OTP codes with 5-minute expiry,
+# attempt counters (max 5), and invalidation flags for secure Resend verification.
 class EmailVerificationOTP(Base):
     __tablename__ = "patient_email_verification_otps"
 
@@ -95,6 +102,7 @@ class EmailVerificationOTP(Base):
     )
 
 
+# In-portal notification record shown in the Patient Portal bell/notifications view.
 class PatientNotification(Base):
     __tablename__ = "patient_notifications"
 
@@ -116,6 +124,7 @@ class PatientNotification(Base):
     patient = relationship("Patient", back_populates="notifications")
 
 
+# Append-only audit trail recording patient portal actions (login, OTP, booking, profile edits).
 class PatientAuditLog(Base):
     __tablename__ = "patient_audit_logs"
 

@@ -3,6 +3,7 @@ import { Building2, Target, Eye, ShieldCheck, Cpu, BedDouble } from 'lucide-reac
 import SEOHead from '../components/seo/SEOHead';
 import { buildBreadcrumbSchema, buildHospitalSchema, buildWebPageSchema } from '../utils/seoSchemas';
 
+// About CityCare Hospital page (/about) presenting hospital mission, clinical pillars, and facilities.
 export default function AboutPage() {
   return (
     <div className="bg-white">

@@ -3,6 +3,7 @@ import type { ApiDepartment, ApiDoctor } from '../services/api';
 
 const DEFAULT_SITE_URL = 'https://citycare-hospital-beta.vercel.app';
 
+// Resolves the canonical site origin from VITE_SITE_URL, window.location.origin, or the live Vercel fallback.
 export function getSiteUrl(): string {
   const envUrl = import.meta.env.VITE_SITE_URL as string | undefined;
   if (envUrl && envUrl.trim()) {
@@ -14,6 +15,7 @@ export function getSiteUrl(): string {
   return DEFAULT_SITE_URL;
 }
 
+// Builds Schema.org Hospital + MedicalOrganization JSON-LD using verified HOSPITAL_INFO data.
 export function buildHospitalSchema() {
   const siteUrl = getSiteUrl();
   return {
@@ -62,6 +64,7 @@ export function buildHospitalSchema() {
   };
 }
 
+// Builds Schema.org WebSite JSON-LD with a SearchAction pointing to the Doctor Directory.
 export function buildWebSiteSchema() {
   const siteUrl = getSiteUrl();
   return {
@@ -77,6 +80,7 @@ export function buildWebSiteSchema() {
   };
 }
 
+// Builds Schema.org WebPage JSON-LD for individual public pages.
 export function buildWebPageSchema(params: {
   title: string;
   description: string;
@@ -97,6 +101,7 @@ export function buildWebPageSchema(params: {
   };
 }
 
+// Builds Schema.org BreadcrumbList JSON-LD from an ordered array of `{ name, path }` items.
 export function buildBreadcrumbSchema(
   items: Array<{ name: string; path: string }>
 ) {
@@ -113,6 +118,7 @@ export function buildBreadcrumbSchema(
   };
 }
 
+// Builds Schema.org Physician JSON-LD for an individual doctor profile (/doctors/:doctorId).
 export function buildPhysicianSchema(doctor: ApiDoctor) {
   const siteUrl = getSiteUrl();
   return {
@@ -135,6 +141,7 @@ export function buildPhysicianSchema(doctor: ApiDoctor) {
   };
 }
 
+// Builds Schema.org MedicalClinic + MedicalSpecialty JSON-LD for the Departments page.
 export function buildDepartmentsSchema(departments: ApiDepartment[]) {
   const siteUrl = getSiteUrl();
   return {

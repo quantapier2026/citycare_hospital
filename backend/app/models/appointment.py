@@ -4,6 +4,9 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.core.database import Base
 
 
+# ORM model representing a scheduled patient consultation.
+# Links optionally to a registered Patient (`patient_id`) and enforces double-booking
+# prevention at the database level via the partial unique index `uq_active_doctor_slot`.
 class Appointment(Base):
     __tablename__ = "appointments"
 
@@ -29,6 +32,8 @@ class Appointment(Base):
     doctor = relationship("Doctor", back_populates="appointments")
     patient = relationship("Patient", back_populates="appointments")
 
+    # Partial unique index ensuring the same doctor cannot have two non-cancelled
+    # appointments at the exact same date and time slot.
     __table_args__ = (
         Index(
             "uq_active_doctor_slot",

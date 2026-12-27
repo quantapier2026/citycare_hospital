@@ -1,3 +1,5 @@
+// Analytics & Reports Centre API client for /api/admin/analytics/* endpoints.
+// Fetches overview KPIs, appointment/patient/department/financial analytics, insights, and exports.
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
 export interface AnalyticsFilterParams {
@@ -24,6 +26,7 @@ export interface AnalyticsKpi {
   unit: string;
 }
 
+// Parses JSON responses from analytics endpoints and surfaces backend error details.
 async function handleJson<T>(res: Response): Promise<T> {
   if (!res.ok) {
     const err = await res.json().catch(() => ({ detail: `HTTP ${res.status}` }));

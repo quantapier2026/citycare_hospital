@@ -13,6 +13,8 @@ import {
 import { usePatientAuth } from '../../context/PatientAuthContext';
 import { patientApi } from '../../services/api';
 
+// Patient profile & settings page (/portal/profile) with password-verified email/mobile edits,
+// password change form, and notification preference toggles.
 export default function PatientProfilePage() {
   const { token, patient, setPatient, logout } = usePatientAuth();
   const navigate = useNavigate();

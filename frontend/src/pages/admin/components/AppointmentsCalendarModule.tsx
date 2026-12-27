@@ -32,6 +32,7 @@ const STATUS_BADGE: Record<string, string> = {
   cancelled: 'bg-rose-50 text-rose-700 border-rose-200',
 };
 
+// HMS Appointments Table & Day/Week/Month Calendar module with rescheduling and CSV export.
 export default function AppointmentsCalendarModule({
   token,
   appointments,

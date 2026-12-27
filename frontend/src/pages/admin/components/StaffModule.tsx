@@ -8,6 +8,7 @@ interface Props {
   notify: (msg: string) => void;
 }
 
+// HMS Staff & Roles management module (super_admin only) for creating staff accounts and resetting passwords.
 export default function StaffModule({ token, role, notify }: Props) {
   const [staff, setStaff] = useState<any[]>([]);
   const [modalOpen, setModalOpen] = useState(false);

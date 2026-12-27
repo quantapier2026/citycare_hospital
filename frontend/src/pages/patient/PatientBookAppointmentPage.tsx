@@ -19,6 +19,8 @@ import {
   type PatientAppointment,
 } from '../../services/api';
 
+// Authenticated Patient Portal booking page (/portal/book) pre-filling the patient's
+// profile and linking new appointments directly to their portal account.
 export default function PatientBookAppointmentPage() {
   const { token, patient, refreshUnreadCount } = usePatientAuth();
   const [departments, setDepartments] = useState<ApiDepartment[]>([]);

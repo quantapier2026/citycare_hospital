@@ -58,6 +58,8 @@ function formatReadableDate(iso: string): string {
   });
 }
 
+// Accessible appointment date & slot selector supporting full arrow-key grid navigation,
+// a keyboard-friendly List View alternative, and live screen-reader status announcements.
 export default function AccessibleCalendar({
   selectedDate,
   onSelectDate,

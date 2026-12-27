@@ -4,6 +4,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.core.database import Base
 
 
+# Singleton configuration table (id=1) storing hospital contact details,
+# booking rules, and AI receptionist (Maya) settings managed in the Admin Dashboard.
 class HospitalSettings(Base):
     __tablename__ = "hospital_settings"
 
@@ -40,6 +42,7 @@ class HospitalSettings(Base):
     )
 
 
+# Stores hospital FAQ entries managed by admins and surfaced in ChatbotModule.
 class HospitalFAQ(Base):
     __tablename__ = "hospital_faqs"
 
@@ -61,6 +64,7 @@ class HospitalFAQ(Base):
     )
 
 
+# Logs each AI receptionist query, mode (`gemini`/`demo`), UI card type, and resolution status.
 class ChatbotInteraction(Base):
     __tablename__ = "chatbot_interactions"
 
@@ -77,6 +81,8 @@ class ChatbotInteraction(Base):
     )
 
 
+# Tracks actual payment transactions for appointments; Financials & Analytics
+# query this table directly and never invent revenue from doctor consultation fees.
 class PaymentRecord(Base):
     __tablename__ = "payment_records"
 

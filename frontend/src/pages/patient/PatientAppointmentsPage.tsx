@@ -23,6 +23,8 @@ const STATUS_STYLE: Record<string, string> = {
   cancelled: 'bg-rose-50 text-rose-700 border-rose-200',
 };
 
+// Patient Portal appointments manager (/portal/appointments) with Upcoming/Past/Cancelled tabs,
+// accessible cancel confirmation dialog, and live-availability reschedule modal.
 export default function PatientAppointmentsPage() {
   const { token, refreshUnreadCount } = usePatientAuth();
   const [bucket, setBucket] = useState<Bucket>('upcoming');

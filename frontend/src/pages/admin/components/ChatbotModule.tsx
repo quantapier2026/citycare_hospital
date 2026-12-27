@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Bot, Plus, Trash2, Save } from 'lucide-react';
 import { hmsApi } from '../../../services/hmsApi';
 
+// HMS AI Receptionist (Maya) management module for toggling chatbot availability, viewing stats, and FAQ CRUD.
 export default function ChatbotModule({ token, notify }: { token: string; notify: (m: string) => void }) {
   const [stats, setStats] = useState<any>(null);
   const [config, setConfig] = useState({

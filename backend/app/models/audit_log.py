@@ -4,6 +4,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.core.database import Base
 
 
+# Append-only audit log recording all staff/admin actions (e.g., doctor edits,
+# status updates, report exports, and staff role changes) for accountability.
 class AdminAuditLog(Base):
     __tablename__ = "admin_audit_logs"
 

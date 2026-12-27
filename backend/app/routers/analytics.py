@@ -1,3 +1,7 @@
+# Analytics & Reports Centre router (/api/admin/analytics/*):
+# Protected by `super_admin` and `hospital_admin` RBAC. Computes Asia/Kolkata (IST) KPIs,
+# appointment trends, aggregate patient stats, department/doctor workload, honest PaymentRecord
+# financials, rule-based operational insights, and CSV/XLSX/PDF report exports.
 from __future__ import annotations
 
 import csv

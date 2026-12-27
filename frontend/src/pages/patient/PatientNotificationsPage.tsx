@@ -30,6 +30,7 @@ function getIcon(type: string) {
   }
 }
 
+// In-portal notifications centre (/portal/notifications) supporting mark-as-read and mark-all-read.
 export default function PatientNotificationsPage() {
   const { token, setUnreadCount } = usePatientAuth();
   const [items, setItems] = useState<PatientNotification[]>([]);

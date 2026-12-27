@@ -24,6 +24,8 @@ import { useAccessibility } from '../../context/AccessibilityContext';
 const FOCUSABLE_SELECTOR =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+// Floating accessibility button and modal settings panel (WCAG 2.2 AA).
+// Lets users adjust text size, contrast/theme modes, typography spacing, motion, cursor, and language.
 export default function AccessibilityToolbar() {
   const {
     prefs,
@@ -424,6 +426,7 @@ export default function AccessibilityToolbar() {
   );
 }
 
+// Reusable toggle tile button inside the AccessibilityToolbar panel with ON/OFF state.
 function ToggleTile({
   active,
   onClick,

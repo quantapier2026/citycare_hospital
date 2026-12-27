@@ -6,6 +6,8 @@ import { api, type ApiDepartment } from '../services/api';
 import SEOHead from '../components/seo/SEOHead';
 import { buildBreadcrumbSchema, buildDepartmentsSchema, buildWebPageSchema } from '../utils/seoSchemas';
 
+// Medical Departments directory (/departments) showcasing all 8 clinical centres,
+// core treatments, department heads, and links to filtered doctors or booking.
 export default function DepartmentsPage() {
   const [departments, setDepartments] = useState<ApiDepartment[]>([]);
   const [loading, setLoading] = useState(true);

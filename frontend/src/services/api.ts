@@ -1,3 +1,4 @@
+// Base URL for the FastAPI backend (defaults to local dev server when VITE_API_URL is unset).
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
 export interface ApiDepartment {
@@ -71,6 +72,7 @@ export interface ChatResponse {
   ui_data?: any;
 }
 
+// Shared HTTP response parser: throws a descriptive Error with backend `detail` on non-2xx responses.
 async function handleResponse<T>(res: Response): Promise<T> {
   if (!res.ok) {
     const err = await res.json().catch(() => ({ detail: 'Request failed' }));

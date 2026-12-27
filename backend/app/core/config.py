@@ -1,6 +1,11 @@
+# Application settings loader using Pydantic BaseSettings.
+# Reads environment variables from backend/.env (and host environment) so secrets
+# and deployment-specific values (database URL, JWT key, email/AI keys) stay out of code.
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+# Defines all typed configuration fields with safe local development defaults.
+# Connected throughout the backend via the shared `settings` singleton below.
 class Settings(BaseSettings):
     DATABASE_URL: str = "sqlite:///./citycare.db"
     SECRET_KEY: str = "citycare-dev-secret-key-2026-change-in-prod"
@@ -22,9 +27,12 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
+    # Converts the comma-separated CORS_ORIGINS string into a clean list of allowed origins
+    # used by FastAPI's CORSMiddleware in main.py.
     @property
     def cors_origins_list(self) -> list[str]:
         return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
 
 
+# Shared configuration instance imported across routers, models, and services.
 settings = Settings()

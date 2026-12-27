@@ -10,6 +10,7 @@ from app.schemas.doctor import DoctorOut
 router = APIRouter(prefix="/api/doctors", tags=["Doctors"])
 
 
+# Converts a Doctor ORM object (with eager-loaded Department) into the DoctorOut API schema.
 def _to_doctor_out(doc: Doctor) -> DoctorOut:
     return DoctorOut(
         id=doc.id,
@@ -30,6 +31,8 @@ def _to_doctor_out(doc: Doctor) -> DoctorOut:
     )
 
 
+# Public Doctor Directory endpoint supporting search, department, specialty, experience,
+# max fee, availability, day-of-week filtering, and sorting. Uses joinedload to avoid N+1 queries.
 @router.get("", response_model=list[DoctorOut])
 def list_doctors(
     response: Response,
@@ -94,6 +97,7 @@ def list_doctors(
     return [_to_doctor_out(d) for d in doctors]
 
 
+# Returns a single doctor's full profile by ID (used by /doctors/:doctorId).
 @router.get("/{doctor_id}", response_model=DoctorOut)
 def get_doctor(doctor_id: str, response: Response, db: Session = Depends(get_db)):
     doc = (

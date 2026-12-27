@@ -26,6 +26,9 @@ interface PatientAuthContextValue {
 
 const PatientAuthContext = createContext<PatientAuthContextValue | null>(null);
 
+// Global authentication context for the Patient Portal (/portal/*).
+// Manages the patient's JWT in sessionStorage, profile hydration, unread notification badge,
+// login/register/OTP session completion, and server-side logout revocation.
 export function PatientAuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(() => {
     try {
@@ -38,6 +41,7 @@ export function PatientAuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [unreadCount, setUnreadCount] = useState(0);
 
+  // Saves or clears the patient's JWT token in sessionStorage and React state.
   const persistToken = (next: string | null) => {
     setToken(next);
     try {
@@ -51,6 +55,7 @@ export function PatientAuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  // Fetches the unread notification count for the Patient Portal sidebar badge.
   const refreshUnreadCount = useCallback(async () => {
     const activeToken = sessionStorage.getItem(TOKEN_STORAGE_KEY);
     if (!activeToken) {
@@ -65,6 +70,7 @@ export function PatientAuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  // Validates the stored token against /api/patient/me on mount and hydrates patient state.
   const refreshProfile = useCallback(async () => {
     const activeToken = sessionStorage.getItem(TOKEN_STORAGE_KEY);
     if (!activeToken) {

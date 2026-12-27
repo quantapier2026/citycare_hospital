@@ -11,6 +11,7 @@ interface Props {
   notify: (msg: string) => void;
 }
 
+// HMS Department CRUD module allowing admins to create, edit, or toggle medical departments.
 export default function DepartmentsModule({ token, departments, doctors, reload, notify }: Props) {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);

@@ -4,6 +4,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.core.database import Base
 
 
+# Tracks outbound appointment email notifications (confirmations, cancellations, reminders)
+# including dev-preview HTML payloads, retry counts, and delivery errors.
 class EmailNotification(Base):
     __tablename__ = "email_notifications"
 
@@ -24,6 +26,8 @@ class EmailNotification(Base):
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
+# Singleton settings row (id=1) controlling automated email confirmations,
+# cancellations, and reminder lead times (default 24h and 2h before appointment).
 class NotificationSettings(Base):
     __tablename__ = "notification_settings"
 

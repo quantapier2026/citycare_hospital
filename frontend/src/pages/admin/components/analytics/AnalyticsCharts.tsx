@@ -44,6 +44,7 @@ const KPI_ICON_MAP: Record<string, any> = {
   avg_daily_appointments: TrendingUp,
 };
 
+// Renders a single analytics KPI card with previous-period delta badge (when a baseline exists).
 export function KpiCard({ kpi }: { kpi: AnalyticsKpi }) {
   const Icon = KPI_ICON_MAP[kpi.key] || BarChart3;
   const formattedVal =
@@ -105,6 +106,7 @@ export function KpiCard({ kpi }: { kpi: AnalyticsKpi }) {
   );
 }
 
+// Shared wrapper card for Recharts visualizations with consistent title, subtitle, and padding.
 export function ChartCard({
   title,
   subtitle,
@@ -130,6 +132,7 @@ export function ChartCard({
   );
 }
 
+// Honest empty-state placeholder rendered when an analytics chart has no records for the active filters.
 export function EmptyChartState({ message = 'No data available for the selected filters.' }: { message?: string }) {
   return (
     <div className="h-[240px] flex flex-col items-center justify-center text-center px-4 rounded-xl bg-[#F7FAFC] border border-dashed border-slate-200">

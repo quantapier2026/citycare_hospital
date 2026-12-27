@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Bell, RefreshCw, Send, Megaphone } from 'lucide-react';
 import { hmsApi } from '../../../services/hmsApi';
 
+// HMS Notifications & Broadcast module for email delivery logs, retries, reminder triggers, and portal broadcasts.
 export default function NotificationsModule({ token, notify }: { token: string; notify: (m: string) => void }) {
   const [rows, setRows] = useState<any[]>([]);
   const [settings, setSettings] = useState<any>(null);

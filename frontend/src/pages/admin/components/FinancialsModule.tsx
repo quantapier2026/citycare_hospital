@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { CreditCard, ShieldAlert, IndianRupee } from 'lucide-react';
 import { hmsApi } from '../../../services/hmsApi';
 
+// HMS Financials module querying real PaymentRecord rows (displays honest setup state when none exist).
 export default function FinancialsModule({ token }: { token: string }) {
   const [summary, setSummary] = useState<any>(null);
   const [payments, setPayments] = useState<any[]>([]);

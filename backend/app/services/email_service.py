@@ -14,6 +14,7 @@ IST = ZoneInfo("Asia/Kolkata")
 MAX_RETRIES = 3
 
 
+# Retrieves the singleton NotificationSettings row (id=1), creating it with defaults if missing.
 def get_or_create_settings(db: Session) -> NotificationSettings:
     cfg = db.query(NotificationSettings).filter(NotificationSettings.id == 1).first()
     if not cfg:
@@ -24,6 +25,7 @@ def get_or_create_settings(db: Session) -> NotificationSettings:
     return cfg
 
 
+# Renders a branded HTML appointment notification email (confirmation, cancellation, or reminder).
 def _render_html(
     title: str,
     badge: str,
@@ -72,6 +74,7 @@ def _render_html(
 </html>"""
 
 
+# Sends an email via SMTP when EMAIL_MODE='smtp', or records 'sent_dev_preview' in dev mode.
 def _deliver_smtp(recipient: str, subject: str, html_body: str) -> tuple[str, str]:
     if settings.EMAIL_MODE != "smtp" or not settings.SMTP_HOST or not settings.SMTP_USER:
         return "sent_dev_preview", ""
@@ -90,6 +93,8 @@ def _deliver_smtp(recipient: str, subject: str, html_body: str) -> tuple[str, st
         return "failed", str(exc)[:250]
 
 
+# Builds, sends (or previews), and logs an appointment email notification to `email_notifications`
+# if the corresponding notification type is enabled in NotificationSettings.
 def send_appointment_email(db: Session, appt: Appointment, notification_type: str) -> EmailNotification | None:
     cfg = get_or_create_settings(db)
     if notification_type == "confirmation" and not cfg.confirmations_enabled:

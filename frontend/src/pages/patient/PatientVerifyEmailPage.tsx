@@ -22,6 +22,8 @@ interface LocationState {
   error?: string | null;
 }
 
+// Email OTP verification page (/portal/verify-email) with 6-digit keyboard/paste OTP input,
+// 60-second resend cooldown timer, and password-protected Change Email form.
 export default function PatientVerifyEmailPage() {
   const { patient, completeAuthSession } = usePatientAuth();
   const navigate = useNavigate();

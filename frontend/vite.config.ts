@@ -1,3 +1,6 @@
+// Vite production build configuration:
+// Enables React + Tailwind CSS v4 plugins and splits heavy vendor libraries
+// (Recharts, Framer Motion, Lucide Icons, Router, React) into separate cacheable chunks.
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';

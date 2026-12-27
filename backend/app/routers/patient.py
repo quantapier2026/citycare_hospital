@@ -1,3 +1,7 @@
+# Patient Portal router (/api/patient/*):
+# Handles registration, Resend Email OTP verification, login/logout with server-side
+# session revocation, password reset, dashboard KPIs, IDOR-protected appointment booking,
+# cancellation, rescheduling, profile updates, and in-portal notifications.
 from datetime import datetime, timedelta, timezone
 import json
 import secrets

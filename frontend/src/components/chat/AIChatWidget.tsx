@@ -47,6 +47,9 @@ interface AIChatWidgetProps {
   onOpenChange?: (open: boolean) => void;
 }
 
+// Floating AI Receptionist ("Maya") chat widget connected to POST /api/chat.
+// Supports live Gemini / Demo Mode responses, interactive doctor/slot/booking cards,
+// Escape-to-close focus restoration, and screen-reader live log announcements.
 export default function AIChatWidget({ isOpen: controlledOpen, onOpenChange }: AIChatWidgetProps = {}) {
   const [internalOpen, setInternalOpen] = useState(false);
   const isOpen = controlledOpen ?? internalOpen;
@@ -86,6 +89,8 @@ export default function AIChatWidget({ isOpen: controlledOpen, onOpenChange }: A
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [isOpen]);
 
+  // Sends a user message (or quick prompt/slot button click) to the backend AI receptionist
+  // and appends Maya's reply plus any structured doctor/slot/confirmation cards.
   const handleSend = async (textToSend?: string) => {
     const trimmed = (textToSend ?? input).trim();
     if (!trimmed || isTyping) return;

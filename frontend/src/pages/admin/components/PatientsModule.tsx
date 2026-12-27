@@ -16,6 +16,7 @@ interface Props {
   notify: (msg: string) => void;
 }
 
+// HMS Patient Management module with search, status filtering, detail drawer, and account toggle.
 export default function PatientsModule({ token, role, notify }: Props) {
   const [patients, setPatients] = useState<any[]>([]);
   const [total, setTotal] = useState(0);

@@ -14,6 +14,8 @@ interface AccessibleModalProps {
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+// Reusable WCAG-compliant modal dialog with focus trapping, Escape-to-close,
+// backdrop click dismissal, and automatic focus restoration on close.
 export default function AccessibleModal({
   isOpen,
   onClose,

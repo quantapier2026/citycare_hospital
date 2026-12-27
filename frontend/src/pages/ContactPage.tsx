@@ -5,6 +5,8 @@ import { useAccessibility } from '../context/AccessibilityContext';
 import SEOHead from '../components/seo/SEOHead';
 import { buildBreadcrumbSchema, buildHospitalSchema, buildWebPageSchema } from '../utils/seoSchemas';
 
+// Contact page (/contact) displaying hospital address, emergency helpline, operating hours,
+// and an accessible inquiry form with inline validation and visual/screen-reader alerts.
 export default function ContactPage() {
   const { showVisualAlert } = useAccessibility();
   const [submitted, setSubmitted] = useState(false);

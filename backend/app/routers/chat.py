@@ -9,6 +9,9 @@ from app.services.ai_receptionist import process_chat_message
 router = APIRouter(prefix="/api/chat", tags=["AI Receptionist"])
 
 
+# Public AI Receptionist (Maya) endpoint, rate-limited to 30 requests/minute per IP.
+# Checks if the admin has paused the chatbot, delegates to `process_chat_message`,
+# and records interaction analytics (without storing PII) in `chatbot_interactions`.
 @router.post("", response_model=ChatResponseOut)
 @limiter.limit("30/minute")
 def chat_with_receptionist(

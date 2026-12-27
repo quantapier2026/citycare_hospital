@@ -9,6 +9,9 @@ import AccessibleModal from '../components/accessibility/AccessibleModal';
 import SEOHead from '../components/seo/SEOHead';
 import { buildBreadcrumbSchema } from '../utils/seoSchemas';
 
+// Public Appointment Booking & Check/Cancel page (/appointments).
+// Supports URL preselection, AccessibleCalendar slot picking, a 2-step Review Summary
+// confirmation flow, and verified appointment status lookup/cancellation.
 export default function AppointmentPage() {
   const [searchParams] = useSearchParams();
   const { showVisualAlert, announce } = useAccessibility();
@@ -85,6 +88,7 @@ export default function AppointmentPage() {
       .finally(() => setSlotsLoading(false));
   }, [activeDoctor?.id, date]);
 
+  // Advances from Step 1 (details form) to Step 2 (Review Booking Summary) after validation.
   const handleReviewSummary = (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeDoctor || !slot || !consent) {
@@ -97,6 +101,7 @@ export default function AppointmentPage() {
     announce('Reviewing booking summary. Please confirm your details.');
   };
 
+  // Submits the confirmed appointment to POST /api/appointments and shows the booking ID.
   const handleConfirmBooking = async () => {
     if (!activeDoctor || !slot || !consent) return;
     setErrorMsg(null);

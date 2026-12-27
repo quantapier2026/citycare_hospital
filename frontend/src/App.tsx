@@ -10,6 +10,7 @@ import AIChatWidget from './components/chat/AIChatWidget';
 import { initGA4, trackPageView } from './utils/analytics';
 
 // Eagerly load HomePage for fastest initial LCP; lazy-load all secondary routes
+// so visitors only download JavaScript for the pages they actually visit.
 import HomePage from './pages/HomePage';
 
 const AboutPage = lazy(() => import('./pages/AboutPage'));
@@ -35,6 +36,7 @@ const PatientHistoryPage = lazy(() => import('./pages/patient/PatientHistoryPage
 const PatientProfilePage = lazy(() => import('./pages/patient/PatientProfilePage'));
 const PatientNotificationsPage = lazy(() => import('./pages/patient/PatientNotificationsPage'));
 
+// Lightweight skeleton placeholder shown while a lazy-loaded route chunk is downloading.
 function RouteSkeleton() {
   return (
     <div
@@ -53,6 +55,8 @@ function RouteSkeleton() {
   );
 }
 
+// Handles scroll-to-top, optional GA4 page_view tracking, and screen-reader route announcements
+// whenever the active URL pathname changes.
 function RouteAccessibilityManager() {
   const { pathname } = useLocation();
   const { announce } = useAccessibility();
@@ -77,6 +81,8 @@ function RouteAccessibilityManager() {
   return null;
 }
 
+// Main application layout shell wrapping Navbar, <main> routes, Footer,
+// floating AccessibilityToolbar, and the Maya AI Receptionist chat widget.
 function AppShell() {
   const [chatOpen, setChatOpen] = useState(false);
   const { prefs, t } = useAccessibility();
@@ -132,6 +138,7 @@ function AppShell() {
   );
 }
 
+// Top-level App component providing global AccessibilityProvider state.
 export default function App() {
   return (
     <AccessibilityProvider>

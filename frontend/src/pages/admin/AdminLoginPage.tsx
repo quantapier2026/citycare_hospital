@@ -4,6 +4,7 @@ import { Lock, Plus, AlertCircle, ShieldCheck } from 'lucide-react';
 import { api } from '../../services/api';
 import SEOHead from '../../components/seo/SEOHead';
 
+// Role-aware HMS staff & admin login page (/admin/login) storing JWT and role in sessionStorage.
 export default function AdminLoginPage() {
   const navigate = useNavigate();
   const [username, setUsername] = useState('');

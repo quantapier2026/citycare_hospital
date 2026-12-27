@@ -1,10 +1,12 @@
+# Hospital Management System (HMS) admin router:
+# Provides RBAC-protected endpoints for Overview stats, Global Search, Patients,
+# Departments, Staff & Roles, Financials, Chatbot FAQs, Broadcasts, Reports, and Settings.
 import csv
 from datetime import datetime, timedelta, timezone
 import io
 import json
-import secrets
 from zoneinfo import ZoneInfo
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.exc import IntegrityError

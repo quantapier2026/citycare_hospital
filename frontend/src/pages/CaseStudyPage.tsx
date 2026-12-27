@@ -13,6 +13,7 @@ import {
 import SEOHead from '../components/seo/SEOHead';
 import { buildBreadcrumbSchema } from '../utils/seoSchemas';
 
+// Portfolio Case Study page (/case-study) summarizing the full-stack architecture of CityCare Hospital.
 export default function CaseStudyPage() {
   return (
     <div className="bg-slate-50 min-h-screen">

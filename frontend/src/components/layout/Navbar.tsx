@@ -6,6 +6,8 @@ import { HOSPITAL_INFO } from '../../data/mockData';
 import { usePatientAuth } from '../../context/PatientAuthContext';
 import { useAccessibility } from '../../context/AccessibilityContext';
 
+// Primary responsive site header with brand logo, navigation links, 24/7 emergency link,
+// EN/HI language switcher, Patient Portal shortcut, and mobile drawer menu.
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);

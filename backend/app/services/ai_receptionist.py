@@ -28,6 +28,8 @@ IST = ZoneInfo("Asia/Kolkata")
 _SESSIONS: dict[str, dict[str, Any]] = {}
 
 
+# Returns or initializes the in-memory conversation history and deterministic Demo Mode
+# state machine for a given chat `session_id`.
 def _get_session(session_id: str) -> dict[str, Any]:
     if session_id not in _SESSIONS:
         _SESSIONS[session_id] = {
@@ -52,6 +54,7 @@ def _get_session(session_id: str) -> dict[str, Any]:
 # 7 Validated Backend Tool Functions (used by BOTH Gemini & Demo Mode)
 # ---------------------------------------------------------------------------
 
+# Tool 1: Lists all hospital departments for Maya to answer department inquiries.
 def tool_get_departments(db: Session) -> list[dict[str, Any]]:
     depts = db.query(Department).order_by(Department.name).all()
     return [
@@ -65,6 +68,7 @@ def tool_get_departments(db: Session) -> list[dict[str, Any]]:
     ]
 
 
+# Tool 2: Searches available doctors by optional department or keyword (name/specialty/qualification).
 def tool_get_doctors(
     db: Session, department: str | None = None, search: str | None = None
 ) -> list[dict[str, Any]]:
@@ -108,6 +112,7 @@ def tool_get_doctors(
     ]
 
 
+# Tool 3: Fetches full profile details, fee, room, and schedule for a specific doctor.
 def tool_get_doctor_details(db: Session, doctor_id: str) -> dict[str, Any]:
     d = db.query(Doctor).filter(Doctor.id == doctor_id).first()
     if not d:
@@ -130,6 +135,7 @@ def tool_get_doctor_details(db: Session, doctor_id: str) -> dict[str, Any]:
     }
 
 
+# Tool 4: Checks real-time open slots for a doctor on a given date (IST), excluding booked slots.
 def tool_check_available_slots(db: Session, doctor_id: str, date: str) -> dict[str, Any]:
     try:
         parsed = datetime.strptime(date, "%Y-%m-%d").date()
@@ -425,6 +431,8 @@ def _execute_tool(db: Session, name: str, args: dict[str, Any]) -> tuple[Any, st
     return {"error": f"Unknown tool {name}"}, None, None
 
 
+# Executes a live Gemini 3.5 Flash Lite conversation turn with up to 5 tool-calling rounds.
+# Appends user/model turns to session history and surfaces structured UI cards (`doctors`, `slots`, etc.).
 def _run_gemini(db: Session, session: dict[str, Any], user_message: str, api_key: str) -> dict[str, Any]:
     client = genai.Client(api_key=api_key)
     history: list[types.Content] = session["history"]
@@ -709,6 +717,8 @@ def _run_demo_mode(db: Session, session: dict[str, Any], user_message: str) -> d
     }
 
 
+# Main entry point called by POST /api/chat. Uses live Gemini when GEMINI_API_KEY and
+# `google-genai` are available; otherwise falls back safely to the deterministic Demo Mode.
 def process_chat_message(db: Session, session_id: str, message: str) -> dict[str, Any]:
     session = _get_session(session_id)
     gemini_key = (getattr(settings, "GEMINI_API_KEY", "") or os.getenv("GEMINI_API_KEY", "")).strip()

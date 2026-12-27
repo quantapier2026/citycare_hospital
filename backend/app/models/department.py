@@ -3,6 +3,8 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.core.database import Base
 
 
+# ORM model representing a clinical medical department (e.g., Cardiology, Neurology).
+# Stores display metadata, head doctor, JSON-encoded treatments list, and active status.
 class Department(Base):
     __tablename__ = "departments"
 

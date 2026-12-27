@@ -8,6 +8,7 @@ interface Props {
   notify: (msg: string) => void;
 }
 
+// HMS Hospital Settings module for updating contact info, booking rules, and Maya behavior prompts.
 export default function SettingsModule({ token, role, notify }: Props) {
   const [form, setForm] = useState<any>(null);
   const [saving, setSaving] = useState(false);

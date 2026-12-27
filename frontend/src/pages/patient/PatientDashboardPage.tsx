@@ -23,6 +23,8 @@ const STATUS_BADGE: Record<string, string> = {
   cancelled: 'bg-rose-50 text-rose-700 border-rose-200',
 };
 
+// Patient Portal overview dashboard (/portal/dashboard) displaying summary KPIs,
+// next upcoming appointment card, recent notifications, and quick booking shortcuts.
 export default function PatientDashboardPage() {
   const { token, setUnreadCount } = usePatientAuth();
   const [data, setData] = useState<PatientDashboardData | null>(null);

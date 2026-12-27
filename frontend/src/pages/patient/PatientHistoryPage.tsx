@@ -11,6 +11,7 @@ const STATUS_STYLE: Record<string, string> = {
   cancelled: 'bg-rose-50 text-rose-700 border-rose-200',
 };
 
+// Searchable past and completed visit history page (/portal/history) for logged-in patients.
 export default function PatientHistoryPage() {
   const { token } = usePatientAuth();
   const [departments, setDepartments] = useState<ApiDepartment[]>([]);

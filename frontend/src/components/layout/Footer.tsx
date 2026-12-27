@@ -2,6 +2,8 @@ import { Link } from 'react-router-dom';
 import { Plus, Phone, Mail, MapPin, Clock, PhoneCall } from 'lucide-react';
 import { HOSPITAL_INFO } from '../../data/mockData';
 
+// Global site footer displaying hospital brand summary, 24/7 emergency line,
+// quick links, medical departments, and contact/operating hours.
 export default function Footer() {
   return (
     <footer className="bg-[#102D46] text-slate-300 mt-auto">

@@ -8,6 +8,8 @@ from app.schemas.department import DepartmentOut
 router = APIRouter(prefix="/api/departments", tags=["Departments"])
 
 
+# Public endpoint returning all medical departments sorted alphabetically.
+# Includes a 5-minute public Cache-Control header for faster repeat page loads.
 @router.get("", response_model=list[DepartmentOut])
 def list_departments(response: Response, db: Session = Depends(get_db)):
     departments = db.query(Department).order_by(Department.name).all()

@@ -17,6 +17,8 @@ import { patientApi } from '../../services/api';
 
 type Mode = 'login' | 'forgot' | 'reset';
 
+// Patient Portal authentication page (/portal/login) supporting email/mobile sign-in,
+// forgot/reset password flows, and automatic redirect to OTP verification if unverified.
 export default function PatientLoginPage() {
   const { patient, login } = usePatientAuth();
   const navigate = useNavigate();

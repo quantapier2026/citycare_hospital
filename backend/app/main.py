@@ -20,6 +20,8 @@ from app.services.email_service import run_due_reminders
 logger = logging.getLogger(__name__)
 
 
+# Background asyncio task that wakes up every 5 minutes to send due 24-hour and 2-hour
+# appointment email reminders using a short-lived database session.
 async def _reminder_loop():
     while True:
         db = SessionLocal()
@@ -32,6 +34,8 @@ async def _reminder_loop():
         await asyncio.sleep(300)
 
 
+# Lightweight startup migration that adds `languages_json` and `consultation_room`
+# to existing `doctors` tables without requiring a separate migration tool.
 def _ensure_doctor_columns() -> None:
     inspector = inspect(engine)
     if "doctors" not in inspector.get_table_names():
@@ -52,6 +56,8 @@ def _ensure_doctor_columns() -> None:
             )
 
 
+# Lightweight startup migration that adds the nullable `patient_id` foreign key
+# to `appointments` so logged-in patients' bookings link to their portal account.
 def _ensure_appointment_patient_column() -> None:
     inspector = inspect(engine)
     if "appointments" not in inspector.get_table_names():
@@ -62,6 +68,9 @@ def _ensure_appointment_patient_column() -> None:
             conn.execute(text("ALTER TABLE appointments ADD COLUMN patient_id VARCHAR(36) NULL"))
 
 
+# Cross-database (SQLite & PostgreSQL) startup migration that adds RBAC columns
+# (`full_name`, `email`, `role`, `doctor_id`, `is_active`, `created_at`) to `admin_users`
+# and `user_role` to `admin_audit_logs` safely on existing tables.
 def _ensure_hms_columns() -> None:
     inspector = inspect(engine)
     tables = inspector.get_table_names()
@@ -94,6 +103,8 @@ def _ensure_hms_columns() -> None:
                 conn.execute(text("ALTER TABLE admin_audit_logs ADD COLUMN user_role VARCHAR(30) NOT NULL DEFAULT 'super_admin'"))
 
 
+# FastAPI lifespan handler: creates missing tables, runs schema migrations,
+# seeds demo hospital data if empty, and manages the background email reminder task.
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
@@ -136,6 +147,8 @@ app.add_middleware(
 )
 
 
+# Middleware that blocks oversized request bodies (> 1 MB) and attaches
+# security headers (nosniff, DENY framing, strict referrer policy) to every API response.
 @app.middleware("http")
 async def security_and_size_middleware(request: Request, call_next):
     content_length = request.headers.get("content-length")

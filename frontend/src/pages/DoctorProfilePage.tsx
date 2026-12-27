@@ -29,6 +29,8 @@ function getTomorrowIso(): string {
   return d.toISOString().split('T')[0];
 }
 
+// Individual doctor profile page (/doctors/:doctorId) displaying biography, qualifications,
+// spoken languages, consultation room, weekly schedule, and a live backend slot checker.
 export default function DoctorProfilePage({ onOpenChat }: DoctorProfilePageProps) {
   const { doctorId } = useParams<{ doctorId: string }>();
 

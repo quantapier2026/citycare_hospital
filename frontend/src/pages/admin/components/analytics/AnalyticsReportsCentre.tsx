@@ -25,6 +25,7 @@ const REPORT_CATALOG = [
   { key: 'financial', label: 'Financial Report', category: 'Finance' },
 ];
 
+// Analytics Reports Centre providing paginated previews and CSV, XLSX, PDF, and Print exports for 9 report types.
 export default function AnalyticsReportsCentre({
   token,
   departments,

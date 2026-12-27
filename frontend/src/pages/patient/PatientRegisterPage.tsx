@@ -4,6 +4,8 @@ import { motion } from 'framer-motion';
 import { AlertCircle, ArrowRight, ShieldCheck, UserPlus } from 'lucide-react';
 import { usePatientAuth } from '../../context/PatientAuthContext';
 
+// Patient Portal registration page (/portal/register) creating a pending patient account
+// and redirecting to /portal/verify-email for 6-digit Resend Email OTP verification.
 export default function PatientRegisterPage() {
   const { patient, register } = usePatientAuth();
   const navigate = useNavigate();

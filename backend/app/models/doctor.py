@@ -3,6 +3,9 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.core.database import Base
 
 
+# ORM model representing a hospital physician.
+# Stores specialty, qualifications, consultation fee, JSON-encoded schedule/languages,
+# and links to the parent Department and all booked Appointment records.
 class Doctor(Base):
     __tablename__ = "doctors"
 

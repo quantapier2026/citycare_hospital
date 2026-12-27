@@ -19,6 +19,8 @@ STATIC_PUBLIC_ROUTES = [
 ]
 
 
+# Dynamically generates an XML sitemap containing all public static routes plus
+# every individual doctor profile URL from the database for search engine crawlers.
 @router.get("/sitemap.xml", include_in_schema=False)
 def dynamic_sitemap(db: Session = Depends(get_db)):
     doctor_ids = [row[0] for row in db.query(Doctor.id).order_by(Doctor.id).all()]

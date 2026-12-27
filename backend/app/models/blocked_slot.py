@@ -3,6 +3,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.core.database import Base
 
 
+# Stores admin-blocked dates or individual time slots for a doctor (e.g., leave or surgery).
+# When `blocked_time` is None, the entire date is blocked for that doctor.
 class DoctorBlockedSlot(Base):
     __tablename__ = "doctor_blocked_slots"
 

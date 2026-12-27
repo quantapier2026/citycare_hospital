@@ -101,6 +101,9 @@ function loadSavedPreferences(): AccessibilityPreferences {
   }
 }
 
+// Global WCAG 2.2 AA accessibility state provider.
+// Persists user preferences (text scale, contrast/theme, typography, motion, cursor, language)
+// in localStorage, syncs them to <html> attributes, and provides screen-reader live announcements.
 export function AccessibilityProvider({ children }: { children: React.ReactNode }) {
   const [prefs, setPrefs] = useState<AccessibilityPreferences>(loadSavedPreferences);
   const [politeMsg, setPoliteMsg] = useState('');
@@ -358,6 +361,7 @@ export function AccessibilityProvider({ children }: { children: React.ReactNode 
   );
 }
 
+// Hook to read and update accessibility preferences, translations (`t`), and `announce`/`showVisualAlert`.
 export function useAccessibility() {
   const ctx = useContext(AccessibilityContext);
   if (!ctx) {

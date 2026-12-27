@@ -20,12 +20,14 @@ from app.services.email_service import send_appointment_email
 router = APIRouter(prefix="/api/appointments", tags=["Appointments"])
 
 
+# Generates a human-readable, collision-resistant appointment ID (`CC-YYYYMMDD-XXXX`).
 def _generate_appointment_id(appointment_date: str) -> str:
     compact = appointment_date.replace("-", "")
     suffix = secrets.token_hex(2).upper()
     return f"CC-{compact}-{suffix}"
 
 
+# Maps an Appointment ORM row plus joined doctor/department names into the public API schema.
 def _to_appointment_out(appt: Appointment, doc_name: str, dept_name: str) -> AppointmentOut:
     return AppointmentOut(
         id=appt.id,
@@ -44,6 +46,8 @@ def _to_appointment_out(appt: Appointment, doc_name: str, dept_name: str) -> App
     )
 
 
+# Returns real-time available and already-booked time slots for a doctor on a given date (IST).
+# Excludes past dates, unavailable doctors, active appointments, and admin-blocked slots.
 @router.get("/available-slots", response_model=AvailableSlotsOut)
 def get_available_slots(
     doctor_id: str = Query(...),
@@ -102,6 +106,9 @@ def get_available_slots(
     )
 
 
+# Creates a new outpatient appointment (public or auto-linked to a logged-in patient).
+# Validates consent, doctor/department match, slot availability, duplicate bookings, and
+# relies on the DB partial unique index to reject concurrent double-bookings with HTTP 409.
 @router.post("", response_model=AppointmentOut, status_code=status.HTTP_201_CREATED)
 @limiter.limit("20/minute")
 def create_appointment(

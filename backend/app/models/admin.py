@@ -4,6 +4,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.core.database import Base
 
 
+# ORM model for hospital staff and administrator accounts (`super_admin`,
+# `hospital_admin`, `receptionist`, `doctor`), used by HMS RBAC authentication.
 class AdminUser(Base):
     __tablename__ = "admin_users"
 

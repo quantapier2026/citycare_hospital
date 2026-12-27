@@ -21,6 +21,8 @@ function upsertMeta(attr: 'name' | 'property', key: string, content: string) {
   el.setAttribute('content', content);
 }
 
+// Dynamically updates <title>, meta description, robots, canonical URL, Open Graph,
+// Twitter Card tags, and JSON-LD structured data scripts for the active page.
 export default function SEOHead({
   title,
   description,

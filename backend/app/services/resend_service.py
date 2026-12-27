@@ -14,6 +14,8 @@ OTP_MAX_ATTEMPTS = 5
 OTP_RESEND_COOLDOWN_SECONDS = 60
 
 
+# Checks whether RESEND_API_KEY and a verified EMAIL_FROM address are configured
+# (rejecting empty or placeholder values so OTP delivery never silently fakes success).
 def is_resend_configured() -> bool:
     key = (settings.RESEND_API_KEY or "").strip()
     sender = (settings.EMAIL_FROM or "").strip()
@@ -38,11 +40,14 @@ def hash_otp(otp: str, patient_id: str, email: str) -> str:
     return hmac.new(secret, message, hashlib.sha256).hexdigest()
 
 
+# Constant-time HMAC-SHA256 verification comparing a user-submitted OTP against the stored hash.
 def verify_otp_hash(otp: str, patient_id: str, email: str, expected_hash: str) -> bool:
     candidate = hash_otp(otp, patient_id, email)
     return hmac.compare_digest(candidate, expected_hash)
 
 
+# Renders the branded CityCare Hospital HTML email template for 6-digit OTP verification,
+# escaping the recipient's name to prevent HTML injection.
 def build_otp_email_html(first_name: str, otp: str) -> str:
     safe_name = html.escape(first_name.strip() or "Patient")
     spaced_otp = " ".join(list(otp))

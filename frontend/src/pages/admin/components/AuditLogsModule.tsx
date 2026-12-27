@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ShieldCheck, Search } from 'lucide-react';
 
+// HMS Append-Only Audit Trail viewer displaying timestamped staff actions and roles.
 export default function AuditLogsModule({ logs }: { logs: any[] }) {
   const [filter, setFilter] = useState('');
   const filtered = logs.filter(

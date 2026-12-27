@@ -22,6 +22,8 @@ const RANGES = [
   { key: 'custom', label: 'Custom' },
 ];
 
+// HMS Overview module displaying live database KPI cards, date-range filters,
+// appointment volume chart (with sr-only data table), and registration growth.
 export default function OverviewModule({ token }: { token: string }) {
   const [range, setRange] = useState('all');
   const [dateFrom, setDateFrom] = useState('');

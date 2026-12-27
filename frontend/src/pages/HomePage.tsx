@@ -81,6 +81,8 @@ const WHY_CHOOSE_ITEMS = [
   },
 ];
 
+// Public CityCare Hospital homepage featuring the editorial hero, trust highlights,
+// about overview, medical departments grid, featured doctors, AI receptionist CTA, and testimonials.
 export default function HomePage({ onOpenChat }: HomePageProps) {
   const [departments, setDepartments] = useState<ApiDepartment[]>(
     DEPARTMENTS.map((d) => ({

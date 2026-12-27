@@ -16,6 +16,8 @@ import {
 import { usePatientAuth } from '../../context/PatientAuthContext';
 import SEOHead from '../../components/seo/SEOHead';
 
+// Protected layout shell for authenticated Patient Portal routes (/portal/*).
+// Renders the responsive navy sidebar / mobile drawer with unread notification count and logout.
 export default function PatientPortalLayout() {
   const { patient, loading, unreadCount, logout } = usePatientAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);

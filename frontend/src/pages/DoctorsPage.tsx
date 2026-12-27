@@ -40,6 +40,8 @@ interface DoctorsPageProps {
   onOpenChat?: () => void;
 }
 
+// Public Doctor Directory page (/doctors) supporting URL-synced department/search filters,
+// experience/fee/day filters, sorting, and incremental pagination ("Load More").
 export default function DoctorsPage({ onOpenChat }: DoctorsPageProps) {
   const [searchParams, setSearchParams] = useSearchParams();
   const resultsRef = useRef<HTMLElement>(null);

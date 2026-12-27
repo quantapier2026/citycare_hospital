@@ -1,5 +1,8 @@
+// HMS Admin API client for /api/admin/* endpoints (stats, global search, patients,
+// departments, staff RBAC, financials, chatbot FAQs, broadcasts, reports, and settings).
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
+// Parses JSON responses from HMS admin endpoints and surfaces backend error messages.
 async function handleJson<T>(res: Response): Promise<T> {
   if (!res.ok) {
     const err = await res.json().catch(() => ({ detail: `HTTP ${res.status}` }));
@@ -8,6 +11,7 @@ async function handleJson<T>(res: Response): Promise<T> {
   return res.json();
 }
 
+// Builds Authorization Bearer headers for protected HMS admin requests.
 function authHeaders(token: string, json = false): HeadersInit {
   const h: Record<string, string> = { Authorization: `Bearer ${token}` };
   if (json) h['Content-Type'] = 'application/json';

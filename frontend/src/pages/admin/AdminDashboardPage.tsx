@@ -76,6 +76,8 @@ const NAV_ITEMS: { key: Tab; label: string; icon: any; roles: string[] }[] = [
   { key: 'settings', label: 'Settings', icon: Settings, roles: ['super_admin', 'hospital_admin'] },
 ];
 
+// Main HMS Admin Dashboard shell (/admin) with role-gated sidebar navigation,
+// global search bar, doctor CRUD & leave/slot blocking, and modular HMS panels.
 export default function AdminDashboardPage() {
   const navigate = useNavigate();
   const token = sessionStorage.getItem('citycare_admin_token') || '';

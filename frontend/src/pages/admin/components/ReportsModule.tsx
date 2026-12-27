@@ -10,6 +10,7 @@ const REPORT_TYPES = [
   { key: 'cancellations', label: 'Cancellations' },
 ];
 
+// HMS Operational Reports module supporting JSON previews and CSV exports.
 export default function ReportsModule({ token, notify }: { token: string; notify: (m: string) => void }) {
   const [reportType, setReportType] = useState('appointments');
   const [dateFrom, setDateFrom] = useState('');

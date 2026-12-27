@@ -69,6 +69,7 @@ const RANGE_OPTIONS = [
   { key: 'custom', label: 'Custom range' },
 ];
 
+// Recharts-powered 8-tab Analytics & Reports Dashboard with global date/department/doctor filters.
 export default function AnalyticsDashboardModule({
   token,
   departments,

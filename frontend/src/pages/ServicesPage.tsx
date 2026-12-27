@@ -13,6 +13,7 @@ const iconMap: Record<string, typeof Siren> = {
   Video,
 };
 
+// Hospital Services page (/services) detailing 24/7 emergency care, labs, imaging, pharmacy, and tele-consults.
 export default function ServicesPage() {
   return (
     <div className="bg-slate-50 min-h-screen">
