@@ -37,6 +37,7 @@ def test_departments_and_doctors_seeded():
     doc_list = docs.json()
     assert len(doc_list) == 40
     assert len({d["id"] for d in doc_list}) == 40
+    assert len({d["profile_image"] for d in doc_list}) == 40
 
     # At least 5 doctors in every department
     for dept in depts.json():
