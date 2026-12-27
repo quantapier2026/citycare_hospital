@@ -1,10 +1,14 @@
 import json
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.security import hash_password
 from app.models.admin import AdminUser
+from app.models.appointment import Appointment
 from app.models.department import Department
 from app.models.doctor import Doctor
+from app.models.patient import Patient, PatientNotification
 
 DEPARTMENTS_SEED = [
     {
@@ -809,4 +813,88 @@ def seed_database(db: Session) -> None:
                 hashed_password=hash_password(settings.ADMIN_DEFAULT_PASSWORD),
             )
         )
+        db.commit()
+
+    # Seed one fictional demo patient account for testing the Patient Portal
+    demo_email = "ananya.demo@citycare.demo"
+    demo_patient = db.query(Patient).filter(Patient.email == demo_email).first()
+    if not demo_patient:
+        demo_patient = Patient(
+            id="PAT-DEMO2026",
+            full_name="Ananya Iyer (Demo)",
+            email=demo_email,
+            phone="+91 9876501234",
+            phone_digits="9876501234",
+            date_of_birth="1994-06-15",
+            gender="Female",
+            hashed_password=hash_password("PatientDemo@2026"),
+            email_verified=True,
+            email_reminders_enabled=True,
+            in_app_notifications_enabled=True,
+            marketing_updates_enabled=False,
+            is_active=True,
+        )
+        db.add(demo_patient)
+        db.commit()
+        db.refresh(demo_patient)
+
+        db.add_all(
+            [
+                PatientNotification(
+                    patient_id=demo_patient.id,
+                    notification_type="announcement",
+                    title="Welcome to CityCare Patient Portal",
+                    message="This is a fictional demo account for exploring appointments, history, rescheduling, and profile preferences.",
+                    is_read=False,
+                ),
+                PatientNotification(
+                    patient_id=demo_patient.id,
+                    notification_type="reminder",
+                    title="Upcoming Cardiology Consultation",
+                    message="Please arrive 15 minutes early at Main OPD Block with any previous test reports.",
+                    is_read=False,
+                ),
+            ]
+        )
+        db.commit()
+
+    # Seed sample appointments for demo patient if none exist yet
+    if db.query(Appointment).filter(Appointment.patient_id == demo_patient.id).count() == 0:
+        today_ist = datetime.now(ZoneInfo("Asia/Kolkata")).date()
+        upcoming_date = (today_ist + timedelta(days=3)).isoformat()
+        past_date = (today_ist - timedelta(days=14)).isoformat()
+        demo_cardio = db.query(Doctor).filter(Doctor.id == "doc-arjun-mehta").first()
+        demo_derm = db.query(Doctor).filter(Doctor.id == "doc-ananya-nair").first()
+        if demo_cardio:
+            db.add(
+                Appointment(
+                    id="CC-DEMO-UP01",
+                    patient_id=demo_patient.id,
+                    patient_name=demo_patient.full_name,
+                    phone=demo_patient.phone,
+                    email=demo_patient.email,
+                    doctor_id=demo_cardio.id,
+                    department_id=demo_cardio.department_id,
+                    appointment_date=upcoming_date,
+                    appointment_time="10:30 AM",
+                    booking_source="portal",
+                    status="confirmed",
+                )
+            )
+        if demo_derm:
+            db.add(
+                Appointment(
+                    id="CC-DEMO-PA01",
+                    patient_id=demo_patient.id,
+                    patient_name=demo_patient.full_name,
+                    phone=demo_patient.phone,
+                    email=demo_patient.email,
+                    doctor_id=demo_derm.id,
+                    department_id=demo_derm.department_id,
+                    appointment_date=past_date,
+                    appointment_time="11:30 AM",
+                    booking_source="portal",
+                    status="completed",
+                )
+            )
         db.commit()

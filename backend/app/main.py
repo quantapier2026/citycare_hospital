@@ -10,7 +10,8 @@ from sqlalchemy import inspect, text
 from app.core.config import settings
 from app.core.database import Base, SessionLocal, engine
 from app.core.security import limiter
-from app.routers import admin, appointments, chat, departments, doctors
+from app.models import patient as _patient_models  # noqa: F401
+from app.routers import admin, appointments, chat, departments, doctors, patient
 from app.seed import seed_database
 from app.services.email_service import run_due_reminders
 
@@ -49,10 +50,21 @@ def _ensure_doctor_columns() -> None:
             )
 
 
+def _ensure_appointment_patient_column() -> None:
+    inspector = inspect(engine)
+    if "appointments" not in inspector.get_table_names():
+        return
+    existing = {col["name"] for col in inspector.get_columns("appointments")}
+    if "patient_id" not in existing:
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE appointments ADD COLUMN patient_id VARCHAR(36) NULL"))
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
     _ensure_doctor_columns()
+    _ensure_appointment_patient_column()
     db = SessionLocal()
     try:
         seed_database(db)
@@ -107,6 +119,7 @@ app.include_router(doctors.router)
 app.include_router(appointments.router)
 app.include_router(chat.router)
 app.include_router(admin.router)
+app.include_router(patient.router)
 
 
 @app.get("/api/health")

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { Menu, X, PhoneCall, Plus } from 'lucide-react';
+import { Menu, X, PhoneCall, Plus, UserRound } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { HOSPITAL_INFO } from '../../data/mockData';
+import { usePatientAuth } from '../../context/PatientAuthContext';
 
 const navLinks = [
   { to: '/', label: 'Home' },
@@ -16,6 +17,8 @@ const navLinks = [
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const { patient } = usePatientAuth();
+  const firstName = patient?.full_name.split(' ')[0];
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -79,17 +82,23 @@ export default function Navbar() {
           ))}
         </nav>
 
-        {/* Right: Emergency + CTA */}
-        <div className="hidden lg:flex items-center gap-5 shrink-0">
+        {/* Right: Emergency + Patient Portal + CTA */}
+        <div className="hidden lg:flex items-center gap-3 shrink-0">
           <a
             href={`tel:${HOSPITAL_INFO.emergencyPhone.replace(/\s+/g, '')}`}
-            className="inline-flex items-center gap-2 text-[13px] font-medium text-[#172B3A] hover:text-[#1769AA] transition-colors"
+            className="hidden xl:inline-flex items-center gap-1.5 text-[13px] font-medium text-[#172B3A] hover:text-[#1769AA] transition-colors mr-1"
             title="24/7 Emergency Helpline"
           >
             <PhoneCall className="w-4 h-4 text-[#1769AA]" />
-            <span className="hidden xl:inline">{HOSPITAL_INFO.emergencyPhone}</span>
-            <span className="xl:hidden">Emergency</span>
+            <span>{HOSPITAL_INFO.emergencyPhone}</span>
           </a>
+          <Link
+            to={patient ? '/portal/dashboard' : '/portal/login'}
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-md border border-[#102D46]/20 bg-[#EAF4FA]/70 hover:bg-[#EAF4FA] text-[#102D46] text-[13px] font-semibold transition-colors"
+          >
+            <UserRound className="w-4 h-4 text-[#1769AA]" />
+            <span>{patient ? firstName || 'Portal' : 'Patient Portal'}</span>
+          </Link>
           <Link
             to="/appointments"
             className="inline-flex items-center justify-center px-5 py-2.5 rounded-md bg-[#102D46] hover:bg-[#1769AA] text-white text-[13px] font-semibold tracking-wide transition-colors"
@@ -146,6 +155,14 @@ export default function Navbar() {
                   <PhoneCall className="w-4 h-4 text-[#1769AA]" />
                   <span>24/7 Emergency: {HOSPITAL_INFO.emergencyPhone}</span>
                 </a>
+                <Link
+                  to={patient ? '/portal/dashboard' : '/portal/login'}
+                  onClick={() => setMobileOpen(false)}
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-md border border-[#102D46]/20 bg-[#EAF4FA] text-[#102D46] text-sm font-semibold transition-colors"
+                >
+                  <UserRound className="w-4 h-4 text-[#1769AA]" />
+                  <span>{patient ? `Patient Portal (${firstName})` : 'Patient Portal'}</span>
+                </Link>
                 <Link
                   to="/appointments"
                   onClick={() => setMobileOpen(false)}

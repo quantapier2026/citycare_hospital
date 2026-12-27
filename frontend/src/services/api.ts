@@ -306,3 +306,298 @@ export const api = {
       headers: { Authorization: `Bearer ${token}` },
     }).then((r) => handleResponse(r)),
 };
+
+// ================= PATIENT PORTAL TYPES & API =================
+
+export interface PatientProfile {
+  id: string;
+  full_name: string;
+  email: string;
+  phone: string;
+  date_of_birth: string;
+  gender: string;
+  email_verified: boolean;
+  email_reminders_enabled: boolean;
+  in_app_notifications_enabled: boolean;
+  marketing_updates_enabled: boolean;
+  created_at: string;
+}
+
+export interface PatientAuthResponse {
+  access_token: string;
+  patient: PatientProfile;
+  dev_verification_token?: string | null;
+}
+
+export interface PatientRegisterPayload {
+  full_name: string;
+  email: string;
+  phone: string;
+  date_of_birth: string;
+  gender?: string;
+  password: string;
+  confirm_password: string;
+}
+
+export interface PatientProfileUpdatePayload {
+  full_name: string;
+  email: string;
+  phone: string;
+  date_of_birth: string;
+  gender: string;
+  current_password?: string;
+}
+
+export interface PatientAppointment {
+  id: string;
+  patient_id: string | null;
+  patient_name: string;
+  phone: string;
+  email: string;
+  doctor_id: string;
+  doctor_name: string;
+  doctor_image: string;
+  doctor_specialty: string;
+  consultation_room: string;
+  consultation_fee: number;
+  department_id: string;
+  department_name: string;
+  appointment_date: string;
+  appointment_time: string;
+  booking_source: string;
+  status: string;
+  can_cancel: boolean;
+  can_reschedule: boolean;
+  created_at: string;
+}
+
+export interface PatientNotification {
+  id: number;
+  appointment_id: string | null;
+  notification_type: string;
+  title: string;
+  message: string;
+  is_read: boolean;
+  created_at: string;
+}
+
+export interface PatientDashboardData {
+  patient: PatientProfile;
+  stats: {
+    upcoming: number;
+    total: number;
+    completed: number;
+    cancelled: number;
+  };
+  upcoming_appointments: PatientAppointment[];
+  recent_activity: PatientAppointment[];
+  unread_notifications_count: number;
+  recent_notifications: PatientNotification[];
+}
+
+function patientHeaders(token: string | null, hasJson = false): HeadersInit {
+  const headers: Record<string, string> = {};
+  if (hasJson) headers['Content-Type'] = 'application/json';
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+  return headers;
+}
+
+export const patientApi = {
+  register: (payload: PatientRegisterPayload): Promise<PatientAuthResponse> =>
+    fetch(`${API_BASE}/api/patient/auth/register`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }).then((r) => handleResponse<PatientAuthResponse>(r)),
+
+  login: (identifier: string, password: string): Promise<PatientAuthResponse> =>
+    fetch(`${API_BASE}/api/patient/auth/login`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ identifier, password }),
+    }).then((r) => handleResponse<PatientAuthResponse>(r)),
+
+  logout: (token: string | null): Promise<{ logged_out: boolean }> =>
+    fetch(`${API_BASE}/api/patient/auth/logout`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: patientHeaders(token),
+    }).then((r) => handleResponse<{ logged_out: boolean }>(r)),
+
+  forgotPassword: (
+    email: string
+  ): Promise<{ message: string; dev_reset_token?: string }> =>
+    fetch(`${API_BASE}/api/patient/auth/forgot-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email }),
+    }).then((r) => handleResponse(r)),
+
+  resetPassword: (
+    token: string,
+    newPassword: string,
+    confirmPassword: string
+  ): Promise<{ reset: boolean; message: string }> =>
+    fetch(`${API_BASE}/api/patient/auth/reset-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        token,
+        new_password: newPassword,
+        confirm_password: confirmPassword,
+      }),
+    }).then((r) => handleResponse(r)),
+
+  verifyEmail: (token: string): Promise<{ verified: boolean }> =>
+    fetch(`${API_BASE}/api/patient/auth/verify-email`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token }),
+    }).then((r) => handleResponse(r)),
+
+  getMe: (token: string | null): Promise<PatientProfile> =>
+    fetch(`${API_BASE}/api/patient/me`, {
+      credentials: 'include',
+      headers: patientHeaders(token),
+    }).then((r) => handleResponse<PatientProfile>(r)),
+
+  updateMe: (
+    token: string | null,
+    payload: PatientProfileUpdatePayload
+  ): Promise<PatientProfile> =>
+    fetch(`${API_BASE}/api/patient/me`, {
+      method: 'PUT',
+      credentials: 'include',
+      headers: patientHeaders(token, true),
+      body: JSON.stringify(payload),
+    }).then((r) => handleResponse<PatientProfile>(r)),
+
+  changePassword: (
+    token: string | null,
+    currentPassword: string,
+    newPassword: string,
+    confirmPassword: string
+  ): Promise<{ changed: boolean }> =>
+    fetch(`${API_BASE}/api/patient/me/change-password`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: patientHeaders(token, true),
+      body: JSON.stringify({
+        current_password: currentPassword,
+        new_password: newPassword,
+        confirm_password: confirmPassword,
+      }),
+    }).then((r) => handleResponse(r)),
+
+  updateNotificationPrefs: (
+    token: string | null,
+    prefs: {
+      email_reminders_enabled: boolean;
+      in_app_notifications_enabled: boolean;
+      marketing_updates_enabled: boolean;
+    }
+  ): Promise<PatientProfile> =>
+    fetch(`${API_BASE}/api/patient/me/notifications`, {
+      method: 'PUT',
+      credentials: 'include',
+      headers: patientHeaders(token, true),
+      body: JSON.stringify(prefs),
+    }).then((r) => handleResponse<PatientProfile>(r)),
+
+  getDashboard: (token: string | null): Promise<PatientDashboardData> =>
+    fetch(`${API_BASE}/api/patient/dashboard`, {
+      credentials: 'include',
+      headers: patientHeaders(token),
+    }).then((r) => handleResponse<PatientDashboardData>(r)),
+
+  getAppointments: (
+    token: string | null,
+    params?: {
+      bucket?: 'all' | 'upcoming' | 'past' | 'cancelled';
+      search?: string;
+      status?: string;
+      department_id?: string;
+    }
+  ): Promise<PatientAppointment[]> => {
+    const qs = new URLSearchParams();
+    if (params?.bucket) qs.set('bucket', params.bucket);
+    if (params?.search?.trim()) qs.set('search', params.search.trim());
+    if (params?.status && params.status !== 'all') qs.set('status', params.status);
+    if (params?.department_id && params.department_id !== 'all') {
+      qs.set('department_id', params.department_id);
+    }
+    const queryStr = qs.toString();
+    return fetch(`${API_BASE}/api/patient/appointments${queryStr ? `?${queryStr}` : ''}`, {
+      credentials: 'include',
+      headers: patientHeaders(token),
+    }).then((r) => handleResponse<PatientAppointment[]>(r));
+  },
+
+  bookAppointment: (
+    token: string | null,
+    payload: {
+      doctor_id: string;
+      department_id: string;
+      appointment_date: string;
+      appointment_time: string;
+      consent_given: boolean;
+    }
+  ): Promise<PatientAppointment> =>
+    fetch(`${API_BASE}/api/patient/appointments`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: patientHeaders(token, true),
+      body: JSON.stringify(payload),
+    }).then((r) => handleResponse<PatientAppointment>(r)),
+
+  cancelAppointment: (token: string | null, appointmentId: string): Promise<PatientAppointment> =>
+    fetch(`${API_BASE}/api/patient/appointments/${encodeURIComponent(appointmentId)}/cancel`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: patientHeaders(token),
+    }).then((r) => handleResponse<PatientAppointment>(r)),
+
+  rescheduleAppointment: (
+    token: string | null,
+    appointmentId: string,
+    appointmentDate: string,
+    appointmentTime: string
+  ): Promise<PatientAppointment> =>
+    fetch(`${API_BASE}/api/patient/appointments/${encodeURIComponent(appointmentId)}/reschedule`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: patientHeaders(token, true),
+      body: JSON.stringify({
+        appointment_date: appointmentDate,
+        appointment_time: appointmentTime,
+      }),
+    }).then((r) => handleResponse<PatientAppointment>(r)),
+
+  getNotifications: (
+    token: string | null,
+    unreadOnly = false
+  ): Promise<{ unread_count: number; items: PatientNotification[] }> =>
+    fetch(`${API_BASE}/api/patient/notifications${unreadOnly ? '?unread_only=true' : ''}`, {
+      credentials: 'include',
+      headers: patientHeaders(token),
+    }).then((r) => handleResponse(r)),
+
+  markNotificationRead: (
+    token: string | null,
+    notificationId: number
+  ): Promise<PatientNotification> =>
+    fetch(`${API_BASE}/api/patient/notifications/${notificationId}/read`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: patientHeaders(token),
+    }).then((r) => handleResponse<PatientNotification>(r)),
+
+  markAllNotificationsRead: (token: string | null): Promise<{ marked_read: number }> =>
+    fetch(`${API_BASE}/api/patient/notifications/read-all`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: patientHeaders(token),
+    }).then((r) => handleResponse(r)),
+};

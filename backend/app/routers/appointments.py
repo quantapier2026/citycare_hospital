@@ -8,11 +8,12 @@ from pydantic import BaseModel, Field
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from app.core.database import get_db
-from app.core.security import limiter
+from app.core.security import get_optional_patient, limiter
 from app.models.appointment import Appointment
 from app.models.blocked_slot import DoctorBlockedSlot
 from app.models.department import Department
 from app.models.doctor import Doctor
+from app.models.patient import Patient, PatientNotification
 from app.schemas.appointment import AppointmentCreate, AppointmentOut, AvailableSlotsOut
 from app.services.email_service import send_appointment_email
 
@@ -107,6 +108,7 @@ def create_appointment(
     request: Request,
     payload: AppointmentCreate,
     db: Session = Depends(get_db),
+    current_patient: Patient | None = Depends(get_optional_patient),
 ):
     if not payload.consent_given:
         raise HTTPException(status_code=400, detail="Privacy consent is required")
@@ -151,6 +153,7 @@ def create_appointment(
         department_id=department.id,
         appointment_date=payload.appointment_date,
         appointment_time=payload.appointment_time,
+        patient_id=current_patient.id if current_patient else None,
         status="confirmed",
     )
 
@@ -166,6 +169,18 @@ def create_appointment(
         )
 
     send_appointment_email(db, appt, "confirmation")
+    if current_patient:
+        db.add(
+            PatientNotification(
+                patient_id=current_patient.id,
+                appointment_id=appt.id,
+                notification_type="booking",
+                title=f"Appointment Confirmed ({appt.id})",
+                message=f"Your appointment with {doctor.name} ({department.name}) is confirmed for {appt.appointment_date} at {appt.appointment_time} (IST).",
+                is_read=False,
+            )
+        )
+        db.commit()
     return _to_appointment_out(appt, doctor.name, department.name)
 
 

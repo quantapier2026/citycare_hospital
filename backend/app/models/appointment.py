@@ -17,6 +17,9 @@ class Appointment(Base):
     appointment_time: Mapped[str] = mapped_column(String(20), nullable=False)  # e.g. 09:30 AM
     booking_source: Mapped[str] = mapped_column(String(20), nullable=False, default="website")
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="confirmed")
+    patient_id: Mapped[str | None] = mapped_column(
+        ForeignKey("patients.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
@@ -24,6 +27,7 @@ class Appointment(Base):
     )
 
     doctor = relationship("Doctor", back_populates="appointments")
+    patient = relationship("Patient", back_populates="appointments")
 
     __table_args__ = (
         Index(
