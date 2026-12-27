@@ -34,11 +34,15 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
     return pwd_context.verify(plain_password, hashed_password)
 
 
-def create_access_token(subject: str, expires_delta: timedelta | None = None) -> str:
+def create_access_token(
+    subject: str,
+    role: str = "super_admin",
+    expires_delta: timedelta | None = None,
+) -> str:
     expire = datetime.now(timezone.utc) + (
         expires_delta or timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     )
-    payload = {"sub": subject, "role": "admin", "exp": expire, "jti": secrets.token_hex(8)}
+    payload = {"sub": subject, "role": role, "exp": expire, "jti": secrets.token_hex(8)}
     return jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
 
 
@@ -85,6 +89,34 @@ def get_current_admin(
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token expired")
     except jwt.PyJWTError:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
+
+
+def get_current_admin_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    db: Session = Depends(get_db),
+):
+    from app.models.admin import AdminUser
+
+    username = get_current_admin(credentials)
+    user = db.query(AdminUser).filter(AdminUser.username == username).first()
+    if not user or not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Staff account is inactive or no longer exists",
+        )
+    return user
+
+
+def require_roles(*allowed_roles: str):
+    def _dep(admin_user=Depends(get_current_admin_user)):
+        if admin_user.role not in allowed_roles:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Permission denied. Required role: {', '.join(allowed_roles)}",
+            )
+        return admin_user
+
+    return _dep
 
 
 def _extract_patient_token(

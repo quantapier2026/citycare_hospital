@@ -1,5 +1,5 @@
 import csv
-from datetime import datetime
+from datetime import datetime, timedelta
 import io
 import json
 from zoneinfo import ZoneInfo
@@ -23,6 +23,8 @@ from app.models.blocked_slot import DoctorBlockedSlot
 from app.models.department import Department
 from app.models.doctor import Doctor
 from app.models.notification import EmailNotification
+from app.models.patient import Patient
+from app.models.hms import PaymentRecord
 from app.schemas.admin import AdminLoginRequest, AdminTokenOut
 from app.schemas.appointment import AppointmentOut
 from app.services.email_service import (
@@ -92,14 +94,20 @@ def admin_login(
     db: Session = Depends(get_db),
 ):
     admin = db.query(AdminUser).filter(AdminUser.username == payload.username).first()
-    if not admin or not verify_password(payload.password, admin.hashed_password):
+    if not admin or not admin.is_active or not verify_password(payload.password, admin.hashed_password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid username or password",
         )
-    token = create_access_token(subject=admin.username)
-    _log_action(db, admin.username, "LOGIN", "admin", admin.username, "Admin logged in")
-    return AdminTokenOut(access_token=token, username=admin.username)
+    token = create_access_token(subject=admin.username, role=admin.role)
+    _log_action(db, admin.username, "LOGIN", "admin", admin.username, f"role={admin.role} logged in")
+    return AdminTokenOut(
+        access_token=token,
+        username=admin.username,
+        full_name=admin.full_name,
+        role=admin.role,
+        doctor_id=admin.doctor_id,
+    )
 
 
 @router.post("/logout")
@@ -116,17 +124,55 @@ def admin_logout(
 
 @router.get("/stats")
 def get_dashboard_stats(
+    range_key: str = Query(default="all", alias="range"),
+    date_from: str = Query(default=""),
+    date_to: str = Query(default=""),
     _: str = Depends(get_current_admin),
     db: Session = Depends(get_db),
 ):
-    today_str = datetime.now(IST).date().isoformat()
-    appts = db.query(Appointment).all()
+    today_date = datetime.now(IST).date()
+    today_str = today_date.isoformat()
+
+    start_date_str = ""
+    end_date_str = ""
+    if range_key == "today":
+        start_date_str = end_date_str = today_str
+    elif range_key == "7d":
+        start_date_str = (today_date - timedelta(days=6)).isoformat()
+        end_date_str = today_str
+    elif range_key == "30d":
+        start_date_str = (today_date - timedelta(days=29)).isoformat()
+        end_date_str = today_str
+    elif range_key == "90d":
+        start_date_str = (today_date - timedelta(days=89)).isoformat()
+        end_date_str = today_str
+    elif range_key == "custom":
+        start_date_str = date_from
+        end_date_str = date_to
+
+    appt_q = db.query(Appointment)
+    if start_date_str:
+        appt_q = appt_q.filter(Appointment.appointment_date >= start_date_str)
+    if end_date_str:
+        appt_q = appt_q.filter(Appointment.appointment_date <= end_date_str)
+    appts = appt_q.all()
+
     docs = db.query(Doctor).all()
     depts = db.query(Department).all()
+    patients = db.query(Patient).all()
+    month_prefix = today_str[:7]
+    patients_this_month = sum(1 for p in patients if p.created_at.strftime("%Y-%m") == month_prefix)
+
+    reg_by_date: dict[str, int] = {}
+    for p in patients:
+        d = p.created_at.strftime("%Y-%m-%d")
+        reg_by_date[d] = reg_by_date.get(d, 0) + 1
 
     by_status = {"pending": 0, "confirmed": 0, "cancelled": 0, "completed": 0}
     by_dept_counts: dict[str, int] = {d.name: 0 for d in depts}
     dept_id_to_name = {d.id: d.name for d in depts}
+    doc_id_to_name = {d.id: d.name for d in docs}
+    by_doctor_counts: dict[str, int] = {}
     by_date: dict[str, int] = {}
 
     today_count = 0
@@ -136,9 +182,20 @@ def get_dashboard_stats(
             today_count += 1
         d_name = dept_id_to_name.get(a.department_id, "Other")
         by_dept_counts[d_name] = by_dept_counts.get(d_name, 0) + 1
+        doc_name = doc_id_to_name.get(a.doctor_id, a.doctor_id)
+        by_doctor_counts[doc_name] = by_doctor_counts.get(doc_name, 0) + 1
         by_date[a.appointment_date] = by_date.get(a.appointment_date, 0) + 1
 
+    paid_records = db.query(PaymentRecord).filter(PaymentRecord.status == "paid").all()
+    monthly_revenue = (
+        sum(r.amount for r in paid_records if r.created_at.strftime("%Y-%m") == month_prefix)
+        if paid_records
+        else None
+    )
+
     return {
+        "total_patients": len(patients),
+        "registered_patients_this_month": patients_this_month,
         "total_appointments": len(appts),
         "today_appointments": today_count,
         "pending_appointments": by_status["pending"],
@@ -146,10 +203,21 @@ def get_dashboard_stats(
         "cancelled_appointments": by_status["cancelled"],
         "completed_appointments": by_status["completed"],
         "total_doctors": len(docs),
+        "active_doctors": sum(1 for d in docs if d.is_available),
         "total_departments": len(depts),
+        "active_departments": sum(1 for d in depts if d.is_active),
+        "monthly_revenue": monthly_revenue,
+        "has_payment_records": len(paid_records) > 0,
         "by_department": [{"name": k, "count": v} for k, v in by_dept_counts.items()],
+        "by_doctor": [
+            {"name": k, "count": v}
+            for k, v in sorted(by_doctor_counts.items(), key=lambda x: x[1], reverse=True)[:8]
+        ],
         "by_status": [{"status": k, "count": v} for k, v in by_status.items()],
-        "over_time": [{"date": k, "count": by_date[k]} for k in sorted(by_date.keys())[-10:]],
+        "over_time": [{"date": k, "count": by_date[k]} for k in sorted(by_date.keys())[-14:]],
+        "registration_growth": [
+            {"date": k, "count": reg_by_date[k]} for k in sorted(reg_by_date.keys())[-14:]
+        ],
     }
 
 
@@ -512,6 +580,7 @@ def get_audit_logs(
         {
             "id": l.id,
             "admin_username": l.admin_username,
+            "user_role": l.user_role,
             "action": l.action,
             "target_type": l.target_type,
             "target_id": l.target_id,

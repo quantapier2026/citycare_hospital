@@ -11,7 +11,8 @@ from app.core.config import settings
 from app.core.database import Base, SessionLocal, engine
 from app.core.security import limiter
 from app.models import patient as _patient_models  # noqa: F401
-from app.routers import admin, appointments, chat, departments, doctors, patient
+from app.models import hms as _hms_models  # noqa: F401
+from app.routers import admin, appointments, chat, departments, doctors, hms, patient
 from app.seed import seed_database
 from app.services.email_service import run_due_reminders
 
@@ -60,11 +61,36 @@ def _ensure_appointment_patient_column() -> None:
             conn.execute(text("ALTER TABLE appointments ADD COLUMN patient_id VARCHAR(36) NULL"))
 
 
+def _ensure_hms_columns() -> None:
+    inspector = inspect(engine)
+    tables = inspector.get_table_names()
+    with engine.begin() as conn:
+        if "admin_users" in tables:
+            cols = {c["name"] for c in inspector.get_columns("admin_users")}
+            if "full_name" not in cols:
+                conn.execute(text("ALTER TABLE admin_users ADD COLUMN full_name VARCHAR(120) NOT NULL DEFAULT 'Hospital Administrator'"))
+            if "email" not in cols:
+                conn.execute(text("ALTER TABLE admin_users ADD COLUMN email VARCHAR(150) NOT NULL DEFAULT ''"))
+            if "role" not in cols:
+                conn.execute(text("ALTER TABLE admin_users ADD COLUMN role VARCHAR(30) NOT NULL DEFAULT 'super_admin'"))
+            if "doctor_id" not in cols:
+                conn.execute(text("ALTER TABLE admin_users ADD COLUMN doctor_id VARCHAR(50) NULL"))
+            if "is_active" not in cols:
+                conn.execute(text("ALTER TABLE admin_users ADD COLUMN is_active BOOLEAN NOT NULL DEFAULT 1"))
+            if "created_at" not in cols:
+                conn.execute(text("ALTER TABLE admin_users ADD COLUMN created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP"))
+        if "admin_audit_logs" in tables:
+            cols = {c["name"] for c in inspector.get_columns("admin_audit_logs")}
+            if "user_role" not in cols:
+                conn.execute(text("ALTER TABLE admin_audit_logs ADD COLUMN user_role VARCHAR(30) NOT NULL DEFAULT 'super_admin'"))
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
     _ensure_doctor_columns()
     _ensure_appointment_patient_column()
+    _ensure_hms_columns()
     db = SessionLocal()
     try:
         seed_database(db)
@@ -119,6 +145,7 @@ app.include_router(doctors.router)
 app.include_router(appointments.router)
 app.include_router(chat.router)
 app.include_router(admin.router)
+app.include_router(hms.router)
 app.include_router(patient.router)
 
 

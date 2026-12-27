@@ -9,6 +9,7 @@ class AdminAuditLog(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     admin_username: Mapped[str] = mapped_column(String(80), nullable=False)
+    user_role: Mapped[str] = mapped_column(String(30), nullable=False, default="super_admin")
     action: Mapped[str] = mapped_column(String(80), nullable=False)
     target_type: Mapped[str] = mapped_column(String(50), nullable=False)
     target_id: Mapped[str] = mapped_column(String(80), nullable=False)
