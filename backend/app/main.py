@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
+from sqlalchemy import inspect, text
 from app.core.config import settings
 from app.core.database import Base, SessionLocal, engine
 from app.core.security import limiter
@@ -28,9 +29,30 @@ async def _reminder_loop():
         await asyncio.sleep(300)
 
 
+def _ensure_doctor_columns() -> None:
+    inspector = inspect(engine)
+    if "doctors" not in inspector.get_table_names():
+        return
+    existing = {col["name"] for col in inspector.get_columns("doctors")}
+    with engine.begin() as conn:
+        if "languages_json" not in existing:
+            conn.execute(
+                text(
+                    "ALTER TABLE doctors ADD COLUMN languages_json TEXT NOT NULL DEFAULT '[\"English\", \"Hindi\"]'"
+                )
+            )
+        if "consultation_room" not in existing:
+            conn.execute(
+                text(
+                    "ALTER TABLE doctors ADD COLUMN consultation_room VARCHAR(160) NOT NULL DEFAULT 'Main OPD Block'"
+                )
+            )
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
+    _ensure_doctor_columns()
     db = SessionLocal()
     try:
         seed_database(db)

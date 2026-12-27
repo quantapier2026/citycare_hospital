@@ -62,6 +62,9 @@ class DoctorUpsertIn(BaseModel):
     consultation_fee: int = Field(ge=0, le=50000)
     profile_image: str = Field(min_length=5, max_length=500)
     bio: str = ""
+    languages: list[str] = ["English", "Hindi"]
+    consultation_room: str = Field(default="Main OPD Block", max_length=160)
+    is_available: bool = True
     available_days: list[str] = ["Mon", "Tue", "Wed", "Thu", "Fri"]
     available_slots: list[str] = ["09:30 AM", "10:30 AM", "11:30 AM", "04:00 PM"]
 
@@ -276,7 +279,10 @@ def create_doctor(
     admin_user: str = Depends(get_current_admin),
     db: Session = Depends(get_db),
 ):
-    slug = payload.name.lower().replace("dr. ", "").replace(" ", "-")
+    if not db.query(Department).filter(Department.id == payload.department_id).first():
+        raise HTTPException(status_code=400, detail="Department not found")
+    slug = payload.name.lower().replace("dr. ", "").replace("dr ", "").strip()
+    slug = "-".join(part for part in slug.split() if part)
     doc_id = f"doc-{slug}"
     if db.query(Doctor).filter(Doctor.id == doc_id).first():
         raise HTTPException(status_code=409, detail="Doctor with this ID already exists")
@@ -290,7 +296,9 @@ def create_doctor(
         consultation_fee=payload.consultation_fee,
         profile_image=payload.profile_image,
         bio=payload.bio,
-        is_available=True,
+        is_available=payload.is_available,
+        languages_json=json.dumps(payload.languages),
+        consultation_room=payload.consultation_room,
         available_days_json=json.dumps(payload.available_days),
         available_slots_json=json.dumps(payload.available_slots),
     )
@@ -310,6 +318,8 @@ def update_doctor(
     doc = db.query(Doctor).filter(Doctor.id == doctor_id).first()
     if not doc:
         raise HTTPException(status_code=404, detail="Doctor not found")
+    if not db.query(Department).filter(Department.id == payload.department_id).first():
+        raise HTTPException(status_code=400, detail="Department not found")
     doc.name = payload.name
     doc.department_id = payload.department_id
     doc.specialty = payload.specialty
@@ -318,11 +328,43 @@ def update_doctor(
     doc.consultation_fee = payload.consultation_fee
     doc.profile_image = payload.profile_image
     doc.bio = payload.bio
+    doc.is_available = payload.is_available
+    doc.languages_json = json.dumps(payload.languages)
+    doc.consultation_room = payload.consultation_room
     doc.available_days_json = json.dumps(payload.available_days)
     doc.available_slots_json = json.dumps(payload.available_slots)
     db.commit()
     _log_action(db, admin_user, "UPDATE_DOCTOR", "doctor", doc.id, doc.name)
     return {"id": doc.id, "name": doc.name}
+
+
+@router.delete("/doctors/{doctor_id}")
+def delete_or_deactivate_doctor(
+    doctor_id: str,
+    admin_user: str = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+):
+    doc = db.query(Doctor).filter(Doctor.id == doctor_id).first()
+    if not doc:
+        raise HTTPException(status_code=404, detail="Doctor not found")
+    has_appts = db.query(Appointment).filter(Appointment.doctor_id == doctor_id).first() is not None
+    if has_appts:
+        doc.is_available = False
+        db.commit()
+        _log_action(
+            db,
+            admin_user,
+            "DEACTIVATE_DOCTOR",
+            "doctor",
+            doc.id,
+            "Deactivated (existing appointments preserved)",
+        )
+        return {"id": doc.id, "action": "deactivated", "is_available": False}
+    db.query(DoctorBlockedSlot).filter(DoctorBlockedSlot.doctor_id == doctor_id).delete()
+    db.delete(doc)
+    db.commit()
+    _log_action(db, admin_user, "DELETE_DOCTOR", "doctor", doctor_id, doc.name)
+    return {"id": doctor_id, "action": "deleted"}
 
 
 @router.patch("/doctors/{doctor_id}/toggle")

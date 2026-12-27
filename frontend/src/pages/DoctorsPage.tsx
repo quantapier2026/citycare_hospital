@@ -42,7 +42,7 @@ export default function DoctorsPage({ onOpenChat }: DoctorsPageProps) {
   const resultsRef = useRef<HTMLElement>(null);
 
   const [departments, setDepartments] = useState<ApiDepartment[]>([]);
-  const [allDoctorsCount, setAllDoctorsCount] = useState<number>(0);
+  const [allDoctors, setAllDoctors] = useState<ApiDoctor[]>([]);
   const [doctors, setDoctors] = useState<ApiDoctor[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -51,6 +51,9 @@ export default function DoctorsPage({ onOpenChat }: DoctorsPageProps) {
   const [search, setSearch] = useState(searchParams.get('search') || '');
   const [debouncedSearch, setDebouncedSearch] = useState(search);
   const [selectedDept, setSelectedDept] = useState(searchParams.get('department') || 'all');
+  const [selectedSpecialty, setSelectedSpecialty] = useState(
+    searchParams.get('specialty') || 'all'
+  );
   const [minExperience, setMinExperience] = useState<number>(
     Number(searchParams.get('min_exp') || 0)
   );
@@ -98,17 +101,26 @@ export default function DoctorsPage({ onOpenChat }: DoctorsPageProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams.get('department')]);
 
-  // Load departments and total doctor count once
+  // Load departments and full doctor list metadata once
   useEffect(() => {
     Promise.all([api.getDepartments(), api.getDoctors()])
-      .then(([depts, allDocs]) => {
+      .then(([depts, docs]) => {
         setDepartments(depts);
-        setAllDoctorsCount(allDocs.length);
+        setAllDoctors(docs);
       })
       .catch(() => {
         // Error surfaced by main doctor query below
       });
   }, []);
+
+  const allDoctorsCount = allDoctors.length;
+  const specialtyOptions = useMemo(() => {
+    const source =
+      selectedDept === 'all'
+        ? allDoctors
+        : allDoctors.filter((d) => d.department_id === selectedDept);
+    return Array.from(new Set(source.map((d) => d.specialty))).sort();
+  }, [allDoctors, selectedDept]);
 
   // Fetch filtered doctors from backend whenever filters change
   useEffect(() => {
@@ -118,6 +130,7 @@ export default function DoctorsPage({ onOpenChat }: DoctorsPageProps) {
 
     const params: DoctorQueryParams = {
       department_id: selectedDept !== 'all' ? selectedDept : undefined,
+      specialty: selectedSpecialty !== 'all' ? selectedSpecialty : undefined,
       search: debouncedSearch.trim() || undefined,
       min_experience: minExperience > 0 ? minExperience : undefined,
       max_fee: maxFee > 0 ? maxFee : undefined,
@@ -144,7 +157,16 @@ export default function DoctorsPage({ onOpenChat }: DoctorsPageProps) {
     return () => {
       active = false;
     };
-  }, [selectedDept, debouncedSearch, minExperience, maxFee, availableOnly, selectedDay, sortBy]);
+  }, [
+    selectedDept,
+    selectedSpecialty,
+    debouncedSearch,
+    minExperience,
+    maxFee,
+    availableOnly,
+    selectedDay,
+    sortBy,
+  ]);
 
   const activeDepartment = useMemo(
     () => departments.find((d) => d.id === selectedDept) || null,
@@ -153,6 +175,7 @@ export default function DoctorsPage({ onOpenChat }: DoctorsPageProps) {
 
   const hasActiveFilters =
     selectedDept !== 'all' ||
+    selectedSpecialty !== 'all' ||
     search.trim() !== '' ||
     minExperience > 0 ||
     maxFee > 0 ||
@@ -161,6 +184,7 @@ export default function DoctorsPage({ onOpenChat }: DoctorsPageProps) {
     sortBy !== 'name_asc';
 
   const activeFilterCount = [
+    selectedSpecialty !== 'all',
     minExperience > 0,
     maxFee > 0,
     availableOnly,
@@ -170,6 +194,7 @@ export default function DoctorsPage({ onOpenChat }: DoctorsPageProps) {
 
   const handleSelectDepartment = (deptId: string) => {
     setSelectedDept(deptId);
+    setSelectedSpecialty('all');
     const next = new URLSearchParams(searchParams);
     if (deptId === 'all') {
       next.delete('department');
@@ -183,6 +208,7 @@ export default function DoctorsPage({ onOpenChat }: DoctorsPageProps) {
     setSearch('');
     setDebouncedSearch('');
     setSelectedDept('all');
+    setSelectedSpecialty('all');
     setMinExperience(0);
     setMaxFee(0);
     setAvailableOnly(false);
@@ -460,8 +486,26 @@ export default function DoctorsPage({ onOpenChat }: DoctorsPageProps) {
           <div
             className={`${
               mobileFiltersOpen ? 'grid' : 'hidden'
-            } lg:grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1`}
+            } lg:grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-1`}
           >
+            <div>
+              <label className="block text-[11px] font-semibold text-[#172B3A]/65 mb-1">
+                Specialization
+              </label>
+              <select
+                value={selectedSpecialty}
+                onChange={(e) => setSelectedSpecialty(e.target.value)}
+                className="w-full px-3 py-2.5 rounded-lg border border-slate-200 bg-[#F7FAFC] text-xs font-medium text-[#102D46] focus:outline-none focus:border-[#1769AA] focus:bg-white"
+              >
+                <option value="all">All Specializations</option>
+                {specialtyOptions.map((sp) => (
+                  <option key={sp} value={sp}>
+                    {sp}
+                  </option>
+                ))}
+              </select>
+            </div>
+
             <div>
               <label className="block text-[11px] font-semibold text-[#172B3A]/65 mb-1">
                 Experience
@@ -492,7 +536,7 @@ export default function DoctorsPage({ onOpenChat }: DoctorsPageProps) {
                 <option value={600}>Up to ₹600</option>
                 <option value={750}>Up to ₹750</option>
                 <option value={850}>Up to ₹850</option>
-                <option value={900}>Up to ₹900</option>
+                <option value={1000}>Up to ₹1,000</option>
               </select>
             </div>
 

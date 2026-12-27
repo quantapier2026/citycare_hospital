@@ -9,6 +9,7 @@ import {
   ChevronRight,
   Clock,
   GraduationCap,
+  Languages,
   MapPin,
   MessageSquareHeart,
   PhoneCall,
@@ -206,11 +207,23 @@ export default function DoctorProfilePage({ onOpenChat }: DoctorProfilePageProps
                 <MapPin className="w-4 h-4 text-[#1769AA] shrink-0 mt-1" />
                 <div>
                   <p className="font-semibold text-[#102D46]">{HOSPITAL_INFO.name}</p>
+                  <p className="text-xs font-medium text-[#1769AA] mt-0.5">
+                    {doctor.consultation_room}
+                  </p>
                   <p className="text-xs text-[#172B3A]/75 mt-0.5 leading-relaxed">
                     {HOSPITAL_INFO.address}
                   </p>
                 </div>
               </div>
+              {doctor.languages && doctor.languages.length > 0 && (
+                <div className="flex items-center gap-3 text-xs text-[#172B3A]/80">
+                  <Languages className="w-4 h-4 text-[#1769AA] shrink-0" />
+                  <span>
+                    <strong className="text-[#102D46]">Languages:</strong>{' '}
+                    {doctor.languages.join(', ')}
+                  </span>
+                </div>
+              )}
               <div className="flex items-center gap-3 text-xs text-[#172B3A]/75">
                 <PhoneCall className="w-4 h-4 text-[#1769AA] shrink-0" />
                 <span>OPD Desk: {HOSPITAL_INFO.phone}</span>

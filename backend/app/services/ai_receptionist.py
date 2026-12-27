@@ -98,6 +98,8 @@ def tool_get_doctors(
             "qualification": d.qualification,
             "experience_years": d.experience_years,
             "consultation_fee": d.consultation_fee,
+            "languages": json.loads(d.languages_json or "[]"),
+            "consultation_room": d.consultation_room or "Main OPD Block",
             "profile_image": d.profile_image,
             "profile_url": f"/doctors/{d.id}",
             "available_days": json.loads(d.available_days_json),
@@ -120,6 +122,8 @@ def tool_get_doctor_details(db: Session, doctor_id: str) -> dict[str, Any]:
         "experience_years": d.experience_years,
         "consultation_fee": d.consultation_fee,
         "is_available": d.is_available,
+        "languages": json.loads(d.languages_json or "[]"),
+        "consultation_room": d.consultation_room or "Main OPD Block",
         "profile_url": f"/doctors/{d.id}",
         "available_days": json.loads(d.available_days_json),
         "available_slots": json.loads(d.available_slots_json),
@@ -660,14 +664,15 @@ def _run_demo_mode(db: Session, session: dict[str, Any], user_message: str) -> d
     # 9. Search by specialization / fee / experience / general doctor query
     if any(w in q for w in ["fee", "cost", "charge", "price"]):
         lines = "\n".join(
-            f"• {d['name']} ({d['department_name']}) — ₹{d['consultation_fee']}"
-            for d in all_docs
+            f"• {d['name']} ({d['department_name']}, {d['experience_years']} yrs) — ₹{d['consultation_fee']}"
+            for d in all_docs[:10]
         )
+        more_note = f"\n…and {len(all_docs) - 10} more doctors in our Directory." if len(all_docs) > 10 else ""
         return {
             "mode": "demo",
-            "reply": f"Here are the current consultation fees for our available doctors:\n{lines}\n\nSelect any doctor below to view their profile or check slots:",
+            "reply": f"Here are consultation fees for our available doctors:{chr(10)}{lines}{more_note}\n\nSelect any doctor below to view their profile or check slots:",
             "ui_type": "doctors",
-            "ui_data": all_docs,
+            "ui_data": all_docs[:6],
         }
 
     # Try matching specialization or name fragments from user message
@@ -682,18 +687,18 @@ def _run_demo_mode(db: Session, session: dict[str, Any], user_message: str) -> d
         if matched_docs:
             return {
                 "mode": "demo",
-                "reply": "I found these specialists matching your query. Click View Profile for full details or View Slots to book:",
+                "reply": f"I found {len(matched_docs)} specialist(s) matching your query. Click View Profile for full details or View Slots to book:",
                 "ui_type": "doctors",
-                "ui_data": matched_docs,
+                "ui_data": matched_docs[:6],
             }
 
     # 10. Default greeting / show doctors
     if any(w in q for w in ["book", "appointment", "doctor", "specialist"]):
         return {
             "mode": "demo",
-            "reply": "Here are our available specialists at CityCare Hospital. Click any doctor to view their profile or check real-time slots:",
+            "reply": f"We have {len(all_docs)} available specialists across 8 departments. Here are a few to get started — ask for any department to see its full team:",
             "ui_type": "doctors",
-            "ui_data": all_docs[:4],
+            "ui_data": all_docs[:6],
         }
 
     return {

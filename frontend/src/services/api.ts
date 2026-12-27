@@ -22,6 +22,8 @@ export interface ApiDoctor {
   profile_image: string;
   bio: string;
   is_available: boolean;
+  languages: string[];
+  consultation_room: string;
   available_days: string[];
   available_slots: string[];
 }
@@ -79,12 +81,29 @@ async function handleResponse<T>(res: Response): Promise<T> {
 
 export interface DoctorQueryParams {
   department_id?: string;
+  specialty?: string;
   search?: string;
   min_experience?: number;
   max_fee?: number;
   available_only?: boolean;
   day?: string;
   sort_by?: 'name_asc' | 'experience_asc' | 'experience_desc' | 'fee_asc' | 'fee_desc';
+}
+
+export interface DoctorUpsertPayload {
+  name: string;
+  department_id: string;
+  specialty: string;
+  qualification: string;
+  experience_years: number;
+  consultation_fee: number;
+  profile_image: string;
+  bio: string;
+  languages: string[];
+  consultation_room: string;
+  is_available: boolean;
+  available_days: string[];
+  available_slots: string[];
 }
 
 export const api = {
@@ -98,6 +117,9 @@ export const api = {
     } else if (params) {
       if (params.department_id && params.department_id !== 'all') {
         qs.set('department_id', params.department_id);
+      }
+      if (params.specialty && params.specialty !== 'all') {
+        qs.set('specialty', params.specialty);
       }
       if (params.search && params.search.trim()) {
         qs.set('search', params.search.trim());
@@ -215,6 +237,36 @@ export const api = {
   toggleDoctor: (token: string, id: string): Promise<any> =>
     fetch(`${API_BASE}/api/admin/doctors/${id}/toggle`, {
       method: 'PATCH',
+      headers: { Authorization: `Bearer ${token}` },
+    }).then((r) => handleResponse(r)),
+
+  createDoctor: (token: string, payload: DoctorUpsertPayload): Promise<{ id: string; name: string }> =>
+    fetch(`${API_BASE}/api/admin/doctors`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(payload),
+    }).then((r) => handleResponse(r)),
+
+  updateDoctor: (
+    token: string,
+    id: string,
+    payload: DoctorUpsertPayload
+  ): Promise<{ id: string; name: string }> =>
+    fetch(`${API_BASE}/api/admin/doctors/${id}`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(payload),
+    }).then((r) => handleResponse(r)),
+
+  deleteDoctor: (token: string, id: string): Promise<{ id: string; action: string }> =>
+    fetch(`${API_BASE}/api/admin/doctors/${id}`, {
+      method: 'DELETE',
       headers: { Authorization: `Bearer ${token}` },
     }).then((r) => handleResponse(r)),
 

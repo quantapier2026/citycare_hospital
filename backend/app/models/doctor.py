@@ -16,6 +16,8 @@ class Doctor(Base):
     profile_image: Mapped[str] = mapped_column(String(500), nullable=False)
     bio: Mapped[str] = mapped_column(Text, nullable=False, default="")
     is_available: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    languages_json: Mapped[str] = mapped_column(Text, nullable=False, default='["English", "Hindi"]')
+    consultation_room: Mapped[str] = mapped_column(String(160), nullable=False, default="Main OPD Block")
     available_days_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
     available_slots_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
 

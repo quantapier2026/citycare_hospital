@@ -23,6 +23,8 @@ def _to_doctor_out(doc: Doctor) -> DoctorOut:
         profile_image=doc.profile_image,
         bio=doc.bio,
         is_available=doc.is_available,
+        languages=json.loads(doc.languages_json or "[]"),
+        consultation_room=doc.consultation_room or "Main OPD Block",
         available_days=json.loads(doc.available_days_json),
         available_slots=json.loads(doc.available_slots_json),
     )
@@ -31,6 +33,7 @@ def _to_doctor_out(doc: Doctor) -> DoctorOut:
 @router.get("", response_model=list[DoctorOut])
 def list_doctors(
     department_id: str | None = Query(default=None),
+    specialty: str | None = Query(default=None, max_length=150),
     search: str | None = Query(default=None, max_length=120),
     min_experience: int | None = Query(default=None, ge=0, le=80),
     max_fee: int | None = Query(default=None, ge=0, le=100000),
@@ -45,6 +48,8 @@ def list_doctors(
     query = db.query(Doctor).join(Department, Doctor.department_id == Department.id, isouter=True)
     if department_id and department_id != "all":
         query = query.filter(Doctor.department_id == department_id)
+    if specialty and specialty.strip() and specialty != "all":
+        query = query.filter(Doctor.specialty.ilike(f"%{specialty.strip()}%"))
     if available_only:
         query = query.filter(Doctor.is_available == True)  # noqa: E712
     if min_experience is not None:

@@ -34,11 +34,20 @@ def test_departments_and_doctors_seeded():
 
     docs = client.get("/api/doctors")
     assert docs.status_code == 200
-    assert len(docs.json()) == 8
+    doc_list = docs.json()
+    assert len(doc_list) == 40
+    assert len({d["id"] for d in doc_list}) == 40
+
+    # At least 5 doctors in every department
+    for dept in depts.json():
+        dept_docs = [d for d in doc_list if d["department_id"] == dept["id"]]
+        assert len(dept_docs) >= 5, f"Expected >=5 doctors in {dept['name']}"
 
     doc = client.get("/api/doctors/doc-arjun-mehta")
     assert doc.status_code == 200
     assert doc.json()["name"] == "Dr. Arjun Mehta"
+    assert len(doc.json()["languages"]) >= 1
+    assert doc.json()["consultation_room"]
 
 
 def test_successful_booking_and_cancellation():
@@ -206,12 +215,13 @@ def test_admin_authentication():
 def test_ai_chatbot_full_booking_and_cancellation():
     sid = "test-chat-session-1"
 
-    # 1. Ask for cardiologist
+    # 1. Ask for cardiologist -> returns all 5 cardiologists
     r1 = client.post("/api/chat", json={"session_id": sid, "message": "I need a cardiologist"})
     assert r1.status_code == 200
     assert r1.json()["mode"] == "demo"
     assert r1.json()["ui_type"] == "doctors"
-    assert r1.json()["ui_data"][0]["name"] == "Dr. Arjun Mehta"
+    assert len(r1.json()["ui_data"]) == 5
+    assert any(d["name"] == "Dr. Arjun Mehta" for d in r1.json()["ui_data"])
 
     # 2. Select doctor -> get real available slots
     r2 = client.post("/api/chat", json={"session_id": sid, "message": "Check slots for Dr. Arjun Mehta"})
@@ -367,12 +377,18 @@ def test_doctor_directory_search_filter_sort_and_ai_search():
     # Search by specialization
     r_spec = client.get("/api/doctors", params={"search": "Neurologist"})
     assert r_spec.status_code == 200
-    assert len(r_spec.json()) == 1
-    assert r_spec.json()[0]["name"] == "Dr. Kavita Rao"
+    assert len(r_spec.json()) >= 1
+    assert any(d["name"] == "Dr. Kavita Rao" for d in r_spec.json())
+
+    # Exact specialty filter
+    r_specialty = client.get("/api/doctors", params={"specialty": "Epilepsy"})
+    assert r_specialty.status_code == 200
+    assert any(d["name"] == "Dr. Shreya Banerjee" for d in r_specialty.json())
 
     # Filter by department
     r_dept = client.get("/api/doctors", params={"department_id": "dept-cardiology"})
     assert r_dept.status_code == 200
+    assert len(r_dept.json()) == 5
     assert all(d["department_id"] == "dept-cardiology" for d in r_dept.json())
 
     # Combined filters: min_experience + max_fee + day + available_only
@@ -421,6 +437,70 @@ def test_doctor_directory_search_filter_sort_and_ai_search():
     assert r_ai_spec.status_code == 200
     assert r_ai_spec.json()["ui_type"] == "doctors"
     assert any(d["name"] == "Dr. Kavita Rao" for d in r_ai_spec.json()["ui_data"])
+
+
+def test_admin_doctor_crud_lifecycle():
+    token = client.post(
+        "/api/admin/login",
+        json={"username": "admin", "password": "CityCareAdmin@2026"},
+    ).json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    # Create
+    create_res = client.post(
+        "/api/admin/doctors",
+        headers=headers,
+        json={
+            "name": "Dr. Kabir Malhotra",
+            "department_id": "dept-cardiology",
+            "specialty": "Preventive Heart Specialist",
+            "qualification": "MBBS, MD, DM (Demo)",
+            "experience_years": 10,
+            "consultation_fee": 800,
+            "profile_image": "https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fit=crop&w=600&q=80",
+            "bio": "Demo specialist profile created by admin test.",
+            "languages": ["English", "Hindi"],
+            "consultation_room": "Heart Wing, Room 212",
+            "is_available": True,
+            "available_days": ["Mon", "Wed", "Fri"],
+            "available_slots": ["10:00 AM", "11:00 AM"],
+        },
+    )
+    assert create_res.status_code == 201
+    new_id = create_res.json()["id"]
+
+    # Update fee & room
+    upd_res = client.put(
+        f"/api/admin/doctors/{new_id}",
+        headers=headers,
+        json={
+            "name": "Dr. Kabir Malhotra",
+            "department_id": "dept-cardiology",
+            "specialty": "Preventive Heart Specialist",
+            "qualification": "MBBS, MD, DM (Demo)",
+            "experience_years": 11,
+            "consultation_fee": 950,
+            "profile_image": "https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fit=crop&w=600&q=80",
+            "bio": "Updated demo bio.",
+            "languages": ["English", "Hindi", "Kannada"],
+            "consultation_room": "Heart Wing, Room 215",
+            "is_available": True,
+            "available_days": ["Mon", "Wed", "Fri"],
+            "available_slots": ["10:00 AM", "11:00 AM", "04:00 PM"],
+        },
+    )
+    assert upd_res.status_code == 200
+
+    fetched = client.get(f"/api/doctors/{new_id}").json()
+    assert fetched["consultation_fee"] == 950
+    assert fetched["consultation_room"] == "Heart Wing, Room 215"
+    assert "Kannada" in fetched["languages"]
+
+    # Delete doctor (no appointments -> deleted)
+    del_res = client.delete(f"/api/admin/doctors/{new_id}", headers=headers)
+    assert del_res.status_code == 200
+    assert del_res.json()["action"] == "deleted"
+    assert client.get(f"/api/doctors/{new_id}").status_code == 404
 
 
 
