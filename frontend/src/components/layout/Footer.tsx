@@ -42,9 +42,9 @@ export default function Footer() {
 
           {/* Quick Links */}
           <div>
-            <h3 className="text-white font-semibold text-xs uppercase tracking-[0.16em] mb-5">
+            <h2 className="text-white font-semibold text-xs uppercase tracking-[0.16em] mb-5">
               Quick Links
-            </h3>
+            </h2>
             <ul className="space-y-2.5 text-sm">
               <li><Link to="/" className="hover:text-white transition-colors">Home</Link></li>
               <li><Link to="/about" className="hover:text-white transition-colors">About Us</Link></li>
@@ -59,9 +59,9 @@ export default function Footer() {
 
           {/* Departments */}
           <div>
-            <h3 className="text-white font-semibold text-xs uppercase tracking-[0.16em] mb-5">
+            <h2 className="text-white font-semibold text-xs uppercase tracking-[0.16em] mb-5">
               Departments
-            </h3>
+            </h2>
             <ul className="space-y-2.5 text-sm">
               <li><Link to="/departments" className="hover:text-white transition-colors">Cardiology</Link></li>
               <li><Link to="/departments" className="hover:text-white transition-colors">Neurology</Link></li>
@@ -76,9 +76,9 @@ export default function Footer() {
 
           {/* Contact */}
           <div>
-            <h3 className="text-white font-semibold text-xs uppercase tracking-[0.16em] mb-5">
+            <h2 className="text-white font-semibold text-xs uppercase tracking-[0.16em] mb-5">
               Contact &amp; Hours
-            </h3>
+            </h2>
             <ul className="space-y-3.5 text-sm">
               <li className="flex items-start gap-2.5">
                 <MapPin className="w-4 h-4 text-sky-300 shrink-0 mt-1" />
@@ -106,16 +106,16 @@ export default function Footer() {
           </div>
         </div>
 
-        <div className="border-t border-white/10 mt-12 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+        <div className="border-t border-white/10 mt-12 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-300">
           <p>© {new Date().getFullYear()} CityCare Hospital (Demo Project). All rights reserved.</p>
           <div className="flex flex-wrap items-center gap-5">
-            <Link to="/about" className="hover:text-white transition-colors">
+            <Link to="/about" className="hover:text-white underline-offset-4 hover:underline transition-colors">
               Privacy Policy
             </Link>
-            <Link to="/about" className="hover:text-white transition-colors">
+            <Link to="/about" className="hover:text-white underline-offset-4 hover:underline transition-colors">
               Terms &amp; Conditions
             </Link>
-            <span className="text-slate-500">Fictional demo data</span>
+            <span className="text-slate-300">Fictional demo data</span>
           </div>
         </div>
       </div>

@@ -114,6 +114,12 @@ export default function PatientVerifyEmailPage() {
   const handleKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Backspace' && !digits[index] && index > 0) {
       inputRefs.current[index - 1]?.focus();
+    } else if (e.key === 'ArrowLeft' && index > 0) {
+      e.preventDefault();
+      inputRefs.current[index - 1]?.focus();
+    } else if (e.key === 'ArrowRight' && index < 5) {
+      e.preventDefault();
+      inputRefs.current[index + 1]?.focus();
     }
   };
 
@@ -275,40 +281,46 @@ export default function PatientVerifyEmailPage() {
                 )}
 
                 {error && (
-                  <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm flex items-start gap-2.5">
-                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <div role="alert" className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm flex items-start gap-2.5">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                     <span>{error}</span>
                   </div>
                 )}
 
                 {info && (
-                  <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex items-start gap-2.5">
-                    <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                  <div role="status" aria-live="polite" className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex items-start gap-2.5">
+                    <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                     <span>{info}</span>
                   </div>
                 )}
 
                 {!initialEmail && (
                   <div>
-                    <label className="block text-xs font-semibold text-[#172B3A] mb-1.5">
+                    <label htmlFor="verify-email-input" className="block text-xs font-semibold text-[#172B3A] mb-1.5">
                       Registered Email Address
                     </label>
                     <input
+                      id="verify-email-input"
                       type="email"
+                      autoComplete="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="you@example.com"
-                      className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#1769AA] outline-none"
+                      className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#1769AA] min-h-[44px]"
                     />
                   </div>
                 )}
 
                 <form onSubmit={handleVerify} className="space-y-6">
                   <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 text-center mb-3">
+                    <span id="otp-group-label" className="block text-xs font-semibold uppercase tracking-wider text-slate-600 text-center mb-3">
                       6-Digit Verification Code
-                    </label>
-                    <div className="flex items-center justify-center gap-2.5 sm:gap-3">
+                    </span>
+                    <div
+                      role="group"
+                      aria-labelledby="otp-group-label"
+                      className="flex items-center justify-center gap-2.5 sm:gap-3"
+                    >
                       {digits.map((digit, i) => (
                         <input
                           key={i}
@@ -317,18 +329,19 @@ export default function PatientVerifyEmailPage() {
                           }}
                           type="text"
                           inputMode="numeric"
+                          autoComplete={i === 0 ? 'one-time-code' : 'off'}
                           maxLength={6}
                           value={digit}
                           onChange={(e) => handleDigitChange(i, e.target.value)}
                           onKeyDown={(e) => handleKeyDown(i, e)}
                           onPaste={handlePaste}
-                          aria-label={`OTP digit ${i + 1}`}
-                          className="w-11 h-14 sm:w-12 sm:h-15 text-center text-xl font-bold font-mono text-[#102D46] rounded-xl border-2 border-slate-300 focus:border-[#1769AA] focus:ring-3 focus:ring-[#1769AA]/15 bg-[#F7FAFC] outline-none transition-all"
+                          aria-label={`OTP digit ${i + 1} of 6`}
+                          className="w-11 h-14 sm:w-12 sm:h-15 text-center text-xl font-bold font-mono text-[#102D46] rounded-xl border-2 border-slate-300 focus:border-[#1769AA] focus:ring-3 focus:ring-[#1769AA]/15 bg-[#F7FAFC] transition-all"
                         />
                       ))}
                     </div>
-                    <p className="text-[11px] text-slate-500 text-center mt-2.5">
-                      Code expires in 5 minutes. Maximum 5 attempts per code.
+                    <p className="text-[11px] text-slate-600 text-center mt-2.5">
+                      Code expires in 5 minutes. Maximum 5 attempts per code. Paste full 6-digit code or use arrow keys.
                     </p>
                   </div>
 

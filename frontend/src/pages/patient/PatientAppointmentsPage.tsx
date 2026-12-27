@@ -294,24 +294,31 @@ export default function PatientAppointmentsPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') setCancelTarget(null);
+            }}
             className="fixed inset-0 z-50 bg-[#102D46]/50 backdrop-blur-xs flex items-center justify-center p-4"
           >
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="portal-cancel-modal-title"
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
               className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200"
             >
               <div className="flex items-start justify-between gap-3 mb-4">
-                <h3 className="font-editorial text-xl font-semibold text-[#102D46]">
+                <h3 id="portal-cancel-modal-title" className="font-editorial text-xl font-semibold text-[#102D46]">
                   Cancel Appointment?
                 </h3>
                 <button
                   type="button"
                   onClick={() => setCancelTarget(null)}
-                  className="text-slate-400 hover:text-slate-700"
+                  aria-label="Close cancel appointment dialog"
+                  className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 min-h-[36px] min-w-[36px] flex items-center justify-center"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-5 h-5" aria-hidden="true" />
                 </button>
               </div>
               <p className="text-sm text-slate-600 mb-4">
@@ -351,9 +358,15 @@ export default function PatientAppointmentsPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') setRescheduleTarget(null);
+            }}
             className="fixed inset-0 z-50 bg-[#102D46]/50 backdrop-blur-xs flex items-center justify-center p-4"
           >
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="portal-reschedule-modal-title"
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
@@ -361,7 +374,7 @@ export default function PatientAppointmentsPage() {
             >
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <h3 className="font-editorial text-xl font-semibold text-[#102D46]">
+                  <h3 id="portal-reschedule-modal-title" className="font-editorial text-xl font-semibold text-[#102D46]">
                     Reschedule Appointment
                   </h3>
                   <p className="text-xs text-slate-600 mt-0.5">
@@ -372,43 +385,46 @@ export default function PatientAppointmentsPage() {
                 <button
                   type="button"
                   onClick={() => setRescheduleTarget(null)}
-                  className="text-slate-400 hover:text-slate-700"
+                  aria-label="Close reschedule appointment dialog"
+                  className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 min-h-[36px] min-w-[36px] flex items-center justify-center"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-5 h-5" aria-hidden="true" />
                 </button>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#172B3A] mb-1.5">
+                <label htmlFor="portal-reschedule-date" className="block text-xs font-semibold text-[#172B3A] mb-1.5">
                   New Date (IST)
                 </label>
                 <input
+                  id="portal-reschedule-date"
                   type="date"
                   min={new Date().toISOString().split('T')[0]}
                   value={newDate}
                   onChange={(e) => setNewDate(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#1769AA] outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#1769AA] min-h-[44px]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#172B3A] mb-2">
+                <span className="block text-xs font-semibold text-[#172B3A] mb-2">
                   Available Time Slots
-                </label>
+                </span>
                 {loadingSlots ? (
-                  <p className="text-xs text-slate-500">Checking doctor availability...</p>
+                  <p role="status" className="text-xs text-slate-600">Checking doctor availability...</p>
                 ) : availableSlots.length === 0 ? (
-                  <p className="text-xs text-amber-700 bg-amber-50 p-3 rounded-lg border border-amber-200">
+                  <p role="status" className="text-xs text-amber-900 bg-amber-50 p-3 rounded-lg border border-amber-200">
                     No open slots on this date. Please pick another date.
                   </p>
                 ) : (
-                  <div className="grid grid-cols-3 gap-2">
+                  <div role="group" aria-label="Available time slots" className="grid grid-cols-3 gap-2">
                     {availableSlots.map((s) => (
                       <button
                         key={s}
                         type="button"
+                        aria-pressed={newSlot === s}
                         onClick={() => setNewSlot(s)}
-                        className={`px-2.5 py-2 rounded-lg text-xs font-semibold border transition-colors ${
+                        className={`px-2.5 py-2.5 rounded-lg text-xs font-semibold border min-h-[40px] transition-colors ${
                           newSlot === s
                             ? 'bg-[#102D46] text-white border-[#102D46]'
                             : 'bg-white text-[#172B3A] border-slate-300 hover:border-[#1769AA]'

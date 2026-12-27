@@ -2,6 +2,8 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-route
 import { useEffect, useState } from 'react';
 import { MotionConfig } from 'framer-motion';
 import { PatientAuthProvider } from './context/PatientAuthContext';
+import { AccessibilityProvider, useAccessibility } from './context/AccessibilityContext';
+import AccessibilityToolbar from './components/accessibility/AccessibilityToolbar';
 import Navbar from './components/layout/Navbar';
 import Footer from './components/layout/Footer';
 import AIChatWidget from './components/chat/AIChatWidget';
@@ -27,25 +29,40 @@ import PatientHistoryPage from './pages/patient/PatientHistoryPage';
 import PatientProfilePage from './pages/patient/PatientProfilePage';
 import PatientNotificationsPage from './pages/patient/PatientNotificationsPage';
 
-function ScrollToTop() {
+function RouteAccessibilityManager() {
   const { pathname } = useLocation();
+  const { announce } = useAccessibility();
+
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [pathname]);
+    const timer = window.setTimeout(() => {
+      const h1 = document.querySelector('main h1');
+      const label = h1?.textContent?.trim() || document.title;
+      if (label) {
+        announce(`Navigated to ${label}`);
+      }
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [pathname, announce]);
+
   return null;
 }
 
-export default function App() {
+function AppShell() {
   const [chatOpen, setChatOpen] = useState(false);
+  const { prefs, t } = useAccessibility();
 
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig reducedMotion={prefs.reduceAnimations || prefs.pauseAnimations ? 'always' : 'user'}>
       <PatientAuthProvider>
         <BrowserRouter>
-          <ScrollToTop />
-          <div className="min-h-screen flex flex-col bg-[#F7FAFC] text-[#172B3A]">
+          <RouteAccessibilityManager />
+          <a href="#main-content" className="skip-link">
+            {t.skipToMain}
+          </a>
+          <div className="a11y-grayscale-target min-h-screen flex flex-col bg-[#F7FAFC] text-[#172B3A]">
             <Navbar />
-            <main className="flex-1">
+            <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
               <Routes>
                 <Route path="/" element={<HomePage onOpenChat={() => setChatOpen(true)} />} />
                 <Route path="/about" element={<AboutPage />} />
@@ -75,10 +92,19 @@ export default function App() {
               </Routes>
             </main>
             <Footer />
-            <AIChatWidget isOpen={chatOpen} onOpenChange={setChatOpen} />
           </div>
+          <AccessibilityToolbar />
+          <AIChatWidget isOpen={chatOpen} onOpenChange={setChatOpen} />
         </BrowserRouter>
       </PatientAuthProvider>
     </MotionConfig>
+  );
+}
+
+export default function App() {
+  return (
+    <AccessibilityProvider>
+      <AppShell />
+    </AccessibilityProvider>
   );
 }

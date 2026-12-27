@@ -310,13 +310,14 @@ export default function DoctorProfilePage({ onOpenChat }: DoctorProfilePageProps
                   return (
                     <span
                       key={day}
+                      aria-label={`${day}: ${isActive ? 'Available' : 'Unavailable'}`}
                       className={`px-3.5 py-2 rounded-lg text-xs font-semibold border ${
                         isActive
-                          ? 'bg-[#EAF4FA] text-[#102D46] border-[#1769AA]/25'
-                          : 'bg-slate-50 text-slate-400 border-slate-200 line-through'
+                          ? 'bg-[#EAF4FA] text-[#102D46] border-[#1769AA]/35'
+                          : 'bg-slate-50 text-slate-500 border-slate-200 line-through'
                       }`}
                     >
-                      {day}
+                      {day} {isActive ? '✓' : '—'}
                     </span>
                   );
                 })}
@@ -335,19 +336,21 @@ export default function DoctorProfilePage({ onOpenChat }: DoctorProfilePageProps
                   </p>
                 </div>
                 <input
+                  id="profile-slot-date"
                   type="date"
                   min={new Date().toISOString().split('T')[0]}
                   value={previewDate}
                   onChange={(e) => setPreviewDate(e.target.value)}
                   aria-label="Select date to check available slots"
-                  className="px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-xs font-medium text-[#102D46] focus:outline-none focus:border-[#1769AA]"
+                  className="px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-xs font-medium text-[#102D46] focus:border-[#1769AA] min-h-[40px]"
                 />
               </div>
 
+              <div aria-live="polite">
               {slotsLoading ? (
-                <p className="text-xs text-[#172B3A]/60 py-2">Loading live slots...</p>
+                <p className="text-xs text-[#172B3A]/75 py-2">Loading live slots...</p>
               ) : liveSlots.length === 0 ? (
-                <p className="text-xs text-[#172B3A]/70 py-2">
+                <p className="text-xs text-[#172B3A]/80 py-2">
                   No open slots available on {previewDate}. Please choose another date.
                 </p>
               ) : (
@@ -358,14 +361,16 @@ export default function DoctorProfilePage({ onOpenChat }: DoctorProfilePageProps
                       to={`/appointments?doctor=${doctor.id}&date=${encodeURIComponent(
                         previewDate
                       )}&slot=${encodeURIComponent(slot)}`}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white border border-slate-200 hover:border-[#1769AA] hover:bg-[#1769AA] hover:text-white text-xs font-semibold text-[#102D46] transition-colors"
+                      aria-label={`Book slot ${slot} on ${previewDate}`}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white border border-slate-300 hover:border-[#1769AA] hover:bg-[#1769AA] hover:text-white text-xs font-semibold text-[#102D46] min-h-[40px] transition-colors"
                     >
-                      <Clock className="w-3.5 h-3.5" />
+                      <Clock className="w-3.5 h-3.5" aria-hidden="true" />
                       {slot}
                     </Link>
                   ))}
                 </div>
               )}
+              </div>
 
               <div className="pt-2 flex flex-wrap items-center gap-3">
                 <Link

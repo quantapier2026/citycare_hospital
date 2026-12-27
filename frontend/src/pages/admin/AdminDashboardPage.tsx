@@ -358,12 +358,25 @@ export default function AdminDashboardPage() {
 
       {/* Mobile Sidebar Drawer */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
+        <div
+          className="fixed inset-0 z-50 lg:hidden flex"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Admin navigation menu"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setMobileMenuOpen(false);
+          }}
+        >
           <div className="w-64 bg-[#102D46] text-white flex flex-col p-4 space-y-2 shadow-2xl">
             <div className="flex items-center justify-between pb-3 border-b border-white/10">
               <span className="font-editorial text-lg font-semibold">CityCare HMS</span>
-              <button onClick={() => setMobileMenuOpen(false)}>
-                <X className="w-5 h-5" />
+              <button
+                type="button"
+                aria-label="Close admin menu"
+                onClick={() => setMobileMenuOpen(false)}
+                className="p-1.5 rounded-lg hover:bg-white/10"
+              >
+                <X className="w-5 h-5" aria-hidden="true" />
               </button>
             </div>
             <div className="flex-1 overflow-y-auto space-y-1">
@@ -396,10 +409,12 @@ export default function AdminDashboardPage() {
         <header className="sticky top-0 z-30 bg-white border-b border-slate-200 px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
+              type="button"
+              aria-label="Open admin navigation menu"
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden p-2 rounded-lg hover:bg-slate-100 text-[#102D46]"
+              className="lg:hidden p-2 rounded-lg hover:bg-slate-100 text-[#102D46] min-h-[40px] min-w-[40px] flex items-center justify-center"
             >
-              <Menu className="w-5 h-5" />
+              <Menu className="w-5 h-5" aria-hidden="true" />
             </button>
             <div className="flex items-center gap-1.5 text-xs text-slate-500 truncate">
               <span className="hidden sm:inline">HMS</span>
@@ -410,13 +425,18 @@ export default function AdminDashboardPage() {
 
           {/* Global Search */}
           <div className="relative flex-1 max-w-md hidden sm:block">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <label htmlFor="hms-global-search" className="sr-only">
+              Global search for patients, doctors, and appointment IDs
+            </label>
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true" />
             <input
+              id="hms-global-search"
               type="text"
               value={globalQ}
               onChange={(e) => setGlobalQ(e.target.value)}
               placeholder="Global search: patients, doctors, IDs..."
-              className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-slate-100 border border-transparent focus:border-[#1769AA] focus:bg-white text-xs outline-none transition-all"
+              aria-label="Global search: patients, doctors, IDs"
+              className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-100 border border-slate-200 focus:border-[#1769AA] focus:bg-white text-xs transition-all min-h-[38px]"
             />
             {globalRes && globalQ.trim().length >= 2 && (
               <div className="absolute left-0 right-0 top-10 bg-white rounded-xl border border-slate-200 shadow-xl p-3 max-h-80 overflow-y-auto z-50 text-xs space-y-2.5">

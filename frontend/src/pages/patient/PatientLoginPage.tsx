@@ -194,8 +194,8 @@ export default function PatientLoginPage() {
             </div>
           )}
           {success && (
-            <div className="mb-5 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex items-start gap-2.5">
-              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+            <div role="status" aria-live="polite" className="mb-5 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex items-start gap-2.5">
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
               <span>{success}</span>
             </div>
           )}
@@ -203,25 +203,27 @@ export default function PatientLoginPage() {
           {mode === 'login' && (
             <form onSubmit={handleLogin} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-[#172B3A] mb-1.5">
+                <label htmlFor="portal-login-identifier" className="block text-xs font-semibold text-[#172B3A] mb-1.5">
                   Email Address or Mobile Number
                 </label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
                   <input
+                    id="portal-login-identifier"
                     type="text"
                     required
+                    autoComplete="username"
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
                     placeholder="you@example.com or 9876543210"
-                    className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-300 focus:border-[#1769AA] focus:ring-2 focus:ring-[#1769AA]/15 outline-none text-sm"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-300 focus:border-[#1769AA] text-sm min-h-[44px]"
                   />
                 </div>
               </div>
 
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-xs font-semibold text-[#172B3A]">Password</label>
+                  <label htmlFor="portal-login-password" className="text-xs font-semibold text-[#172B3A]">Password</label>
                   <button
                     type="button"
                     onClick={() => {
@@ -235,22 +237,24 @@ export default function PatientLoginPage() {
                   </button>
                 </div>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
                   <input
+                    id="portal-login-password"
                     type={showPassword ? 'text' : 'password'}
                     required
+                    autoComplete="current-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter your password"
-                    className="w-full pl-10 pr-10 py-2.5 rounded-lg border border-slate-300 focus:border-[#1769AA] focus:ring-2 focus:ring-[#1769AA]/15 outline-none text-sm"
+                    className="w-full pl-10 pr-10 py-2.5 rounded-lg border border-slate-300 focus:border-[#1769AA] text-sm min-h-[44px]"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700 p-1.5"
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                   >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    {showPassword ? <EyeOff className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
                   </button>
                 </div>
               </div>
@@ -269,18 +273,20 @@ export default function PatientLoginPage() {
           {mode === 'forgot' && (
             <form onSubmit={handleForgot} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-[#172B3A] mb-1.5">
+                <label htmlFor="portal-forgot-email" className="block text-xs font-semibold text-[#172B3A] mb-1.5">
                   Registered Email Address
                 </label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
                   <input
+                    id="portal-forgot-email"
                     type="email"
                     required
+                    autoComplete="email"
                     value={forgotEmail}
                     onChange={(e) => setForgotEmail(e.target.value)}
                     placeholder="you@example.com"
-                    className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-300 focus:border-[#1769AA] focus:ring-2 focus:ring-[#1769AA]/15 outline-none text-sm"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-300 focus:border-[#1769AA] text-sm min-h-[44px]"
                   />
                 </div>
               </div>
@@ -313,48 +319,53 @@ export default function PatientLoginPage() {
           {mode === 'reset' && (
             <form onSubmit={handleReset} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-[#172B3A] mb-1.5">
+                <label htmlFor="portal-reset-token" className="block text-xs font-semibold text-[#172B3A] mb-1.5">
                   Reset Token
                 </label>
                 <div className="relative">
-                  <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
                   <input
+                    id="portal-reset-token"
                     type="text"
                     required
                     value={resetToken}
                     onChange={(e) => setResetToken(e.target.value)}
                     placeholder="Paste reset token"
-                    className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-300 focus:border-[#1769AA] focus:ring-2 focus:ring-[#1769AA]/15 outline-none text-sm font-mono"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-lg border border-slate-300 focus:border-[#1769AA] text-sm font-mono min-h-[44px]"
                   />
                 </div>
               </div>
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-[#172B3A] mb-1.5">
+                  <label htmlFor="portal-reset-new-pw" className="block text-xs font-semibold text-[#172B3A] mb-1.5">
                     New Password
                   </label>
                   <input
+                    id="portal-reset-new-pw"
                     type="password"
                     required
+                    autoComplete="new-password"
                     minLength={8}
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     placeholder="Min 8 chars, letters & numbers"
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:border-[#1769AA] focus:ring-2 focus:ring-[#1769AA]/15 outline-none text-sm"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:border-[#1769AA] text-sm min-h-[44px]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#172B3A] mb-1.5">
+                  <label htmlFor="portal-reset-confirm-pw" className="block text-xs font-semibold text-[#172B3A] mb-1.5">
                     Confirm New Password
                   </label>
                   <input
+                    id="portal-reset-confirm-pw"
                     type="password"
                     required
+                    autoComplete="new-password"
                     minLength={8}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Repeat new password"
-                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:border-[#1769AA] focus:ring-2 focus:ring-[#1769AA]/15 outline-none text-sm"
+                    className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:border-[#1769AA] text-sm min-h-[44px]"
                   />
                 </div>
               </div>

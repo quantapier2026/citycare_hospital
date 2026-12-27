@@ -108,18 +108,24 @@ export default function OverviewModule({ token }: { token: string }) {
         </div>
         {range === 'custom' && (
           <div className="flex items-center gap-2 text-xs">
+            <label htmlFor="overview-date-from" className="sr-only">Start date</label>
             <input
+              id="overview-date-from"
               type="date"
               value={dateFrom}
               onChange={(e) => setDateFrom(e.target.value)}
-              className="px-2.5 py-1.5 rounded-lg border border-slate-300"
+              aria-label="Filter start date"
+              className="px-2.5 py-1.5 rounded-lg border border-slate-300 min-h-[36px]"
             />
-            <span className="text-slate-400">to</span>
+            <span className="text-slate-500">to</span>
+            <label htmlFor="overview-date-to" className="sr-only">End date</label>
             <input
+              id="overview-date-to"
               type="date"
               value={dateTo}
               onChange={(e) => setDateTo(e.target.value)}
-              className="px-2.5 py-1.5 rounded-lg border border-slate-300"
+              aria-label="Filter end date"
+              className="px-2.5 py-1.5 rounded-lg border border-slate-300 min-h-[36px]"
             />
           </div>
         )}
@@ -154,21 +160,40 @@ export default function OverviewModule({ token }: { token: string }) {
           {stats.over_time.length === 0 ? (
             <p className="text-xs text-slate-500 py-12 text-center">No appointment records in selected range.</p>
           ) : (
-            <div className="flex items-end gap-2 h-44 pt-4">
-              {stats.over_time.map((d: any) => (
-                <div key={d.date} className="flex-1 flex flex-col items-center gap-1.5 min-w-0">
-                  <span className="text-[10px] font-bold text-[#102D46]">{d.count}</span>
-                  <div
-                    className="w-full rounded-t-md bg-[#1769AA] hover:bg-[#102D46] transition-colors min-h-[6px]"
-                    style={{ height: `${Math.max(8, (d.count / maxOverTime) * 120)}px` }}
-                    title={`${d.date}: ${d.count}`}
-                  />
-                  <span className="text-[9px] text-slate-500 truncate w-full text-center">
-                    {d.date.slice(5)}
-                  </span>
-                </div>
-              ))}
-            </div>
+            <>
+              <div className="flex items-end gap-2 h-44 pt-4" aria-hidden="true">
+                {stats.over_time.map((d: any) => (
+                  <div key={d.date} className="flex-1 flex flex-col items-center gap-1.5 min-w-0">
+                    <span className="text-[10px] font-bold text-[#102D46]">{d.count}</span>
+                    <div
+                      className="w-full rounded-t-md bg-[#1769AA] hover:bg-[#102D46] transition-colors min-h-[6px]"
+                      style={{ height: `${Math.max(8, (d.count / maxOverTime) * 120)}px` }}
+                      title={`${d.date}: ${d.count}`}
+                    />
+                    <span className="text-[9px] text-slate-500 truncate w-full text-center">
+                      {d.date.slice(5)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <table className="sr-only">
+                <caption>Appointments Over Time Data Summary</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Date</th>
+                    <th scope="col">Appointments</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {stats.over_time.map((d: any) => (
+                    <tr key={d.date}>
+                      <td>{d.date}</td>
+                      <td>{d.count}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </>
           )}
         </div>
 

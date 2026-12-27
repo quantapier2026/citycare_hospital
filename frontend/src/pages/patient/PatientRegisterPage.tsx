@@ -117,71 +117,80 @@ export default function PatientRegisterPage() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-[#172B3A] mb-1.5">
+              <label htmlFor="reg-full-name" className="block text-xs font-semibold text-[#172B3A] mb-1.5">
                 Full Name *
               </label>
               <input
+                id="reg-full-name"
                 type="text"
                 required
+                autoComplete="name"
                 minLength={2}
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="e.g. Rohan Deshmukh"
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:border-[#1769AA] focus:ring-2 focus:ring-[#1769AA]/15 outline-none text-sm"
+                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:border-[#1769AA] text-sm min-h-[44px]"
               />
             </div>
 
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-[#172B3A] mb-1.5">
+                <label htmlFor="reg-email" className="block text-xs font-semibold text-[#172B3A] mb-1.5">
                   Email Address *
                 </label>
                 <input
+                  id="reg-email"
                   type="email"
                   required
+                  autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:border-[#1769AA] focus:ring-2 focus:ring-[#1769AA]/15 outline-none text-sm"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:border-[#1769AA] text-sm min-h-[44px]"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#172B3A] mb-1.5">
+                <label htmlFor="reg-phone" className="block text-xs font-semibold text-[#172B3A] mb-1.5">
                   Mobile Number *
                 </label>
                 <input
+                  id="reg-phone"
                   type="tel"
                   required
+                  autoComplete="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="+91 9876543210"
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:border-[#1769AA] focus:ring-2 focus:ring-[#1769AA]/15 outline-none text-sm"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:border-[#1769AA] text-sm min-h-[44px]"
                 />
               </div>
             </div>
 
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-[#172B3A] mb-1.5">
+                <label htmlFor="reg-dob" className="block text-xs font-semibold text-[#172B3A] mb-1.5">
                   Date of Birth *
                 </label>
                 <input
+                  id="reg-dob"
                   type="date"
                   required
+                  autoComplete="bday"
                   max={new Date().toISOString().split('T')[0]}
                   value={dateOfBirth}
                   onChange={(e) => setDateOfBirth(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:border-[#1769AA] focus:ring-2 focus:ring-[#1769AA]/15 outline-none text-sm"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:border-[#1769AA] text-sm min-h-[44px]"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#172B3A] mb-1.5">
+                <label htmlFor="reg-gender" className="block text-xs font-semibold text-[#172B3A] mb-1.5">
                   Gender (Optional)
                 </label>
                 <select
+                  id="reg-gender"
                   value={gender}
                   onChange={(e) => setGender(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:border-[#1769AA] focus:ring-2 focus:ring-[#1769AA]/15 outline-none text-sm bg-white"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:border-[#1769AA] text-sm bg-white min-h-[44px]"
                 >
                   <option value="">Prefer not to say</option>
                   <option value="Female">Female</option>
@@ -194,31 +203,35 @@ export default function PatientRegisterPage() {
 
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-[#172B3A] mb-1.5">
+                <label htmlFor="reg-password" className="block text-xs font-semibold text-[#172B3A] mb-1.5">
                   Password *
                 </label>
                 <input
+                  id="reg-password"
                   type="password"
                   required
+                  autoComplete="new-password"
                   minLength={8}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Min 8 chars, letters & numbers"
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:border-[#1769AA] focus:ring-2 focus:ring-[#1769AA]/15 outline-none text-sm"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:border-[#1769AA] text-sm min-h-[44px]"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#172B3A] mb-1.5">
+                <label htmlFor="reg-confirm-password" className="block text-xs font-semibold text-[#172B3A] mb-1.5">
                   Confirm Password *
                 </label>
                 <input
+                  id="reg-confirm-password"
                   type="password"
                   required
+                  autoComplete="new-password"
                   minLength={8}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Re-enter password"
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:border-[#1769AA] focus:ring-2 focus:ring-[#1769AA]/15 outline-none text-sm"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 focus:border-[#1769AA] text-sm min-h-[44px]"
                 />
               </div>
             </div>

@@ -343,7 +343,7 @@ export default function DoctorsPage({ onOpenChat }: DoctorsPageProps) {
         {/* Department Filter Pills */}
         <div className="mb-8">
           <div className="flex items-center justify-between gap-4 mb-3">
-            <h2 className="text-xs font-semibold uppercase tracking-[0.16em] text-[#172B3A]/60">
+            <h2 className="text-xs font-semibold uppercase tracking-[0.16em] text-[#172B3A]/80">
               Filter by Department
             </h2>
             {hasActiveFilters && (
@@ -409,23 +409,23 @@ export default function DoctorsPage({ onOpenChat }: DoctorsPageProps) {
                 <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#1769AA]">
                   {activeDepartment.tagline}
                 </p>
-                <h3 className="font-editorial text-2xl font-semibold text-[#102D46]">
+                <h2 className="font-editorial text-2xl font-semibold text-[#102D46]">
                   Department of {activeDepartment.name}
-                </h3>
+                </h2>
                 <p className="text-sm text-[#172B3A]/80 leading-relaxed">
                   {activeDepartment.description}
                 </p>
-                <p className="text-xs text-[#172B3A]/70 pt-1">
+                <p className="text-xs text-[#172B3A]/75 pt-1">
                   Head of Department:{' '}
                   <strong className="text-[#102D46]">{activeDepartment.head_doctor}</strong>
                 </p>
               </div>
               <Link
                 to={`/appointments?department=${activeDepartment.id}`}
-                className="shrink-0 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#102D46] hover:bg-[#1769AA] text-white text-xs font-semibold transition-colors"
+                className="shrink-0 inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#102D46] hover:bg-[#1769AA] text-white text-xs font-semibold min-h-[40px] transition-colors"
               >
                 Book in {activeDepartment.name}
-                <ArrowRight className="w-3.5 h-3.5" />
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
               </Link>
             </motion.div>
           )}
@@ -434,7 +434,7 @@ export default function DoctorsPage({ onOpenChat }: DoctorsPageProps) {
         {/* Controls Bar: Count + Mobile Filter Toggle + Desktop Secondary Filters */}
         <div className="mb-8 pb-5 border-b border-slate-200 flex flex-col gap-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-[#172B3A]/80">
+            <p className="text-sm text-[#172B3A]/85" aria-live="polite">
               {loading ? (
                 'Updating directory...'
               ) : (
@@ -453,10 +453,12 @@ export default function DoctorsPage({ onOpenChat }: DoctorsPageProps) {
             <div className="flex items-center gap-2.5">
               <button
                 type="button"
+                aria-expanded={mobileFiltersOpen}
+                aria-controls="doctors-secondary-filters"
                 onClick={() => setMobileFiltersOpen((prev) => !prev)}
-                className="lg:hidden inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-[#102D46] bg-white hover:bg-[#F7FAFC]"
+                className="lg:hidden inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-[#102D46] bg-white hover:bg-[#F7FAFC] min-h-[40px]"
               >
-                <SlidersHorizontal className="w-3.5 h-3.5 text-[#1769AA]" />
+                <SlidersHorizontal className="w-3.5 h-3.5 text-[#1769AA]" aria-hidden="true" />
                 Filters
                 {activeFilterCount > 0 && (
                   <span className="px-1.5 py-0.5 rounded-full bg-[#1769AA] text-white text-[10px]">
@@ -465,12 +467,13 @@ export default function DoctorsPage({ onOpenChat }: DoctorsPageProps) {
                 )}
               </button>
 
-              <label className="hidden sm:inline-flex items-center gap-2 text-xs text-[#172B3A]/70">
+              <label htmlFor="doc-sort-desktop" className="hidden sm:inline-flex items-center gap-2 text-xs text-[#172B3A]/85">
                 <span className="font-medium">Sort by:</span>
                 <select
+                  id="doc-sort-desktop"
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as SortOption)}
-                  className="px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-medium text-[#102D46] focus:outline-none focus:border-[#1769AA]"
+                  className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs font-medium text-[#102D46] focus:border-[#1769AA] min-h-[40px]"
                 >
                   <option value="name_asc">Name: A to Z</option>
                   <option value="experience_desc">Experience: High to Low</option>
@@ -484,18 +487,20 @@ export default function DoctorsPage({ onOpenChat }: DoctorsPageProps) {
 
           {/* Secondary Filter Controls (Always visible on desktop, collapsible on mobile) */}
           <div
+            id="doctors-secondary-filters"
             className={`${
               mobileFiltersOpen ? 'grid' : 'hidden'
             } lg:grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 pt-1`}
           >
             <div>
-              <label className="block text-[11px] font-semibold text-[#172B3A]/65 mb-1">
+              <label htmlFor="doc-filter-specialty" className="block text-[11px] font-semibold text-[#172B3A]/85 mb-1">
                 Specialization
               </label>
               <select
+                id="doc-filter-specialty"
                 value={selectedSpecialty}
                 onChange={(e) => setSelectedSpecialty(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-lg border border-slate-200 bg-[#F7FAFC] text-xs font-medium text-[#102D46] focus:outline-none focus:border-[#1769AA] focus:bg-white"
+                className="w-full px-3 py-2.5 rounded-lg border border-slate-300 bg-[#F7FAFC] text-xs font-medium text-[#102D46] focus:border-[#1769AA] focus:bg-white min-h-[40px]"
               >
                 <option value="all">All Specializations</option>
                 {specialtyOptions.map((sp) => (
@@ -507,13 +512,14 @@ export default function DoctorsPage({ onOpenChat }: DoctorsPageProps) {
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-[#172B3A]/65 mb-1">
+              <label htmlFor="doc-filter-exp" className="block text-[11px] font-semibold text-[#172B3A]/85 mb-1">
                 Experience
               </label>
               <select
+                id="doc-filter-exp"
                 value={minExperience}
                 onChange={(e) => setMinExperience(Number(e.target.value))}
-                className="w-full px-3 py-2.5 rounded-lg border border-slate-200 bg-[#F7FAFC] text-xs font-medium text-[#102D46] focus:outline-none focus:border-[#1769AA] focus:bg-white"
+                className="w-full px-3 py-2.5 rounded-lg border border-slate-300 bg-[#F7FAFC] text-xs font-medium text-[#102D46] focus:border-[#1769AA] focus:bg-white min-h-[40px]"
               >
                 <option value={0}>Any Experience</option>
                 <option value={5}>5+ Years</option>
@@ -524,13 +530,14 @@ export default function DoctorsPage({ onOpenChat }: DoctorsPageProps) {
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-[#172B3A]/65 mb-1">
+              <label htmlFor="doc-filter-fee" className="block text-[11px] font-semibold text-[#172B3A]/85 mb-1">
                 Consultation Fee
               </label>
               <select
+                id="doc-filter-fee"
                 value={maxFee}
                 onChange={(e) => setMaxFee(Number(e.target.value))}
-                className="w-full px-3 py-2.5 rounded-lg border border-slate-200 bg-[#F7FAFC] text-xs font-medium text-[#102D46] focus:outline-none focus:border-[#1769AA] focus:bg-white"
+                className="w-full px-3 py-2.5 rounded-lg border border-slate-300 bg-[#F7FAFC] text-xs font-medium text-[#102D46] focus:border-[#1769AA] focus:bg-white min-h-[40px]"
               >
                 <option value={0}>Any Fee</option>
                 <option value={600}>Up to ₹600</option>
@@ -541,13 +548,14 @@ export default function DoctorsPage({ onOpenChat }: DoctorsPageProps) {
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-[#172B3A]/65 mb-1">
+              <label htmlFor="doc-filter-day" className="block text-[11px] font-semibold text-[#172B3A]/85 mb-1">
                 Preferred Day
               </label>
               <select
+                id="doc-filter-day"
                 value={selectedDay}
                 onChange={(e) => setSelectedDay(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-lg border border-slate-200 bg-[#F7FAFC] text-xs font-medium text-[#102D46] focus:outline-none focus:border-[#1769AA] focus:bg-white"
+                className="w-full px-3 py-2.5 rounded-lg border border-slate-300 bg-[#F7FAFC] text-xs font-medium text-[#102D46] focus:border-[#1769AA] focus:bg-white min-h-[40px]"
               >
                 <option value="all">Any Day</option>
                 {DAYS_OF_WEEK.map((d) => (

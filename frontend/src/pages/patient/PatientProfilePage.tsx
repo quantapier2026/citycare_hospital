@@ -185,58 +185,67 @@ export default function PatientProfilePage() {
 
         <div className="grid sm:grid-cols-2 gap-4">
           <div className="sm:col-span-2">
-            <label className="block text-xs font-semibold text-[#172B3A] mb-1.5">Full Name</label>
+            <label htmlFor="profile-full-name" className="block text-xs font-semibold text-[#172B3A] mb-1.5">Full Name</label>
             <input
+              id="profile-full-name"
               type="text"
               required
+              autoComplete="name"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#1769AA] outline-none"
+              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#1769AA] min-h-[44px]"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#172B3A] mb-1.5">
+            <label htmlFor="profile-email" className="block text-xs font-semibold text-[#172B3A] mb-1.5">
               Email Address
             </label>
             <input
+              id="profile-email"
               type="email"
               required
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#1769AA] outline-none"
+              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#1769AA] min-h-[44px]"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#172B3A] mb-1.5">
+            <label htmlFor="profile-phone" className="block text-xs font-semibold text-[#172B3A] mb-1.5">
               Mobile Number
             </label>
             <input
+              id="profile-phone"
               type="tel"
               required
+              autoComplete="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#1769AA] outline-none"
+              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#1769AA] min-h-[44px]"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#172B3A] mb-1.5">
+            <label htmlFor="profile-dob" className="block text-xs font-semibold text-[#172B3A] mb-1.5">
               Date of Birth
             </label>
             <input
+              id="profile-dob"
               type="date"
               required
+              autoComplete="bday"
               max={new Date().toISOString().split('T')[0]}
               value={dateOfBirth}
               onChange={(e) => setDateOfBirth(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#1769AA] outline-none"
+              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:border-[#1769AA] min-h-[44px]"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#172B3A] mb-1.5">Gender</label>
+            <label htmlFor="profile-gender" className="block text-xs font-semibold text-[#172B3A] mb-1.5">Gender</label>
             <select
+              id="profile-gender"
               value={gender}
               onChange={(e) => setGender(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm bg-white focus:border-[#1769AA] outline-none"
+              className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm bg-white focus:border-[#1769AA] min-h-[44px]"
             >
               <option value="">Prefer not to say</option>
               <option value="Female">Female</option>
