@@ -40,8 +40,22 @@ const QUICK_PROMPTS = [
   'Check / Cancel booking',
 ];
 
-export default function AIChatWidget() {
-  const [isOpen, setIsOpen] = useState(false);
+interface AIChatWidgetProps {
+  isOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}
+
+export default function AIChatWidget({ isOpen: controlledOpen, onOpenChange }: AIChatWidgetProps = {}) {
+  const [internalOpen, setInternalOpen] = useState(false);
+  const isOpen = controlledOpen ?? internalOpen;
+  const setIsOpen = (next: boolean | ((prev: boolean) => boolean)) => {
+    const resolved = typeof next === 'function' ? next(isOpen) : next;
+    if (onOpenChange) {
+      onOpenChange(resolved);
+    } else {
+      setInternalOpen(resolved);
+    }
+  };
   const [sessionId] = useState(() => `sess-${Math.random().toString(36).slice(2, 10)}`);
   const [mode, setMode] = useState<'claude' | 'demo'>('demo');
   const [messages, setMessages] = useState<Message[]>(INITIAL_MESSAGES);

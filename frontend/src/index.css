@@ -2,20 +2,24 @@
 
 @theme {
   --font-sans: "Inter", system-ui, -apple-system, sans-serif;
-  --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
-  --color-navy-900: #0A2540;
-  --color-navy-800: #103457;
-  --color-medical-600: #0284C7;
-  --color-medical-500: #0EA5E9;
-  --color-medical-50: #F0F9FF;
+  --font-display: "Playfair Display", Georgia, serif;
+  --color-navy-900: #102D46;
+  --color-navy-800: #173C5C;
+  --color-healthcare-600: #1769AA;
+  --color-healthcare-700: #12558B;
+  --color-soft-blue: #EAF4FA;
+  --color-surface-light: #F7FAFC;
+  --color-ink: #172B3A;
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
     font-family: var(--font-sans);
+    color: var(--color-ink);
+    background-color: var(--color-surface-light);
   }
-  h1, h2, h3, h4, h5, h6 {
+  .font-editorial {
     font-family: var(--font-display);
   }
 }

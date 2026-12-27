@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { MotionConfig } from 'framer-motion';
 import Navbar from './components/layout/Navbar';
 import Footer from './components/layout/Footer';
 import AIChatWidget from './components/chat/AIChatWidget';
@@ -23,28 +24,32 @@ function ScrollToTop() {
 }
 
 export default function App() {
+  const [chatOpen, setChatOpen] = useState(false);
+
   return (
-    <BrowserRouter>
-      <ScrollToTop />
-      <div className="min-h-screen flex flex-col bg-slate-50">
-        <Navbar />
-        <main className="flex-1">
-          <Routes>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/about" element={<AboutPage />} />
-            <Route path="/doctors" element={<DoctorsPage />} />
-            <Route path="/departments" element={<DepartmentsPage />} />
-            <Route path="/services" element={<ServicesPage />} />
-            <Route path="/contact" element={<ContactPage />} />
-            <Route path="/appointments" element={<AppointmentPage />} />
-            <Route path="/admin/login" element={<AdminLoginPage />} />
-            <Route path="/admin" element={<AdminDashboardPage />} />
-            <Route path="/case-study" element={<CaseStudyPage />} />
-          </Routes>
-        </main>
-        <Footer />
-        <AIChatWidget />
-      </div>
-    </BrowserRouter>
+    <MotionConfig reducedMotion="user">
+      <BrowserRouter>
+        <ScrollToTop />
+        <div className="min-h-screen flex flex-col bg-[#F7FAFC] text-[#172B3A]">
+          <Navbar />
+          <main className="flex-1">
+            <Routes>
+              <Route path="/" element={<HomePage onOpenChat={() => setChatOpen(true)} />} />
+              <Route path="/about" element={<AboutPage />} />
+              <Route path="/doctors" element={<DoctorsPage />} />
+              <Route path="/departments" element={<DepartmentsPage />} />
+              <Route path="/services" element={<ServicesPage />} />
+              <Route path="/contact" element={<ContactPage />} />
+              <Route path="/appointments" element={<AppointmentPage />} />
+              <Route path="/admin/login" element={<AdminLoginPage />} />
+              <Route path="/admin" element={<AdminDashboardPage />} />
+              <Route path="/case-study" element={<CaseStudyPage />} />
+            </Routes>
+          </main>
+          <Footer />
+          <AIChatWidget isOpen={chatOpen} onOpenChange={setChatOpen} />
+        </div>
+      </BrowserRouter>
+    </MotionConfig>
   );
 }
