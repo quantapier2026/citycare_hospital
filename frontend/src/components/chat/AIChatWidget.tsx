@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import {
   MessageSquareHeart,
   X,
@@ -194,19 +195,35 @@ export default function AIChatWidget({ isOpen: controlledOpen, onOpenChange }: A
                   {msg.ui_type === 'doctors' && Array.isArray(msg.ui_data) && (
                     <div className="pl-8 space-y-2">
                       {msg.ui_data.map((doc: any) => (
-                        <button
+                        <div
                           key={doc.id}
-                          onClick={() => handleSend(`Check slots for ${doc.name}`)}
-                          className="w-full text-left p-2.5 rounded-xl bg-white border border-slate-200 hover:border-sky-400 shadow-2xs flex items-center justify-between gap-2 transition-colors"
+                          className="w-full p-2.5 rounded-xl bg-white border border-slate-200 hover:border-[#1769AA] shadow-2xs space-y-2 transition-colors"
                         >
-                          <div>
-                            <p className="text-xs font-bold text-[#0A2540]">{doc.name}</p>
-                            <p className="text-[11px] text-sky-600">{doc.department_name} • ₹{doc.consultation_fee}</p>
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <p className="text-xs font-bold text-[#102D46] truncate">{doc.name}</p>
+                              <p className="text-[11px] text-[#1769AA] truncate">
+                                {doc.department_name} • ₹{doc.consultation_fee}
+                                {doc.experience_years ? ` • ${doc.experience_years} yrs` : ''}
+                              </p>
+                            </div>
                           </div>
-                          <span className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700">
-                            View Slots
-                          </span>
-                        </button>
+                          <div className="flex items-center gap-1.5">
+                            <Link
+                              to={doc.profile_url || `/doctors/${doc.id}`}
+                              onClick={() => setIsOpen(false)}
+                              className="flex-1 text-center text-[11px] font-semibold px-2 py-1.5 rounded-lg border border-slate-200 text-[#102D46] hover:bg-[#F7FAFC] transition-colors"
+                            >
+                              View Profile
+                            </Link>
+                            <button
+                              onClick={() => handleSend(`Check slots for ${doc.name}`)}
+                              className="flex-1 text-[11px] font-semibold px-2 py-1.5 rounded-lg bg-[#EAF4FA] text-[#1769AA] hover:bg-[#1769AA] hover:text-white transition-colors"
+                            >
+                              View Slots
+                            </button>
+                          </div>
+                        </div>
                       ))}
                     </div>
                   )}

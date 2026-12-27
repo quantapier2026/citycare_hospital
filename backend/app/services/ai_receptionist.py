@@ -6,8 +6,12 @@ import secrets
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from google import genai
-from google.genai import types
+try:
+    from google import genai
+    from google.genai import types
+except ImportError:
+    genai = None  # type: ignore[assignment]
+    types = None  # type: ignore[assignment]
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -61,7 +65,9 @@ def tool_get_departments(db: Session) -> list[dict[str, Any]]:
     ]
 
 
-def tool_get_doctors(db: Session, department: str | None = None) -> list[dict[str, Any]]:
+def tool_get_doctors(
+    db: Session, department: str | None = None, search: str | None = None
+) -> list[dict[str, Any]]:
     query = db.query(Doctor).filter(Doctor.is_available == True)  # noqa: E712
     doctors = query.order_by(Doctor.name).all()
     if department:
@@ -72,6 +78,16 @@ def tool_get_doctors(db: Session, department: str | None = None) -> list[dict[st
             if d.department_id.lower() == dep_q
             or (d.department and dep_q in d.department.name.lower())
         ]
+    if search:
+        s_q = search.strip().lower()
+        doctors = [
+            d
+            for d in doctors
+            if s_q in d.name.lower()
+            or s_q in d.specialty.lower()
+            or s_q in d.qualification.lower()
+            or (d.department and s_q in d.department.name.lower())
+        ]
     return [
         {
             "id": d.id,
@@ -80,8 +96,10 @@ def tool_get_doctors(db: Session, department: str | None = None) -> list[dict[st
             "department_name": d.department.name if d.department else "",
             "specialty": d.specialty,
             "qualification": d.qualification,
+            "experience_years": d.experience_years,
             "consultation_fee": d.consultation_fee,
             "profile_image": d.profile_image,
+            "profile_url": f"/doctors/{d.id}",
             "available_days": json.loads(d.available_days_json),
         }
         for d in doctors
@@ -102,6 +120,7 @@ def tool_get_doctor_details(db: Session, doctor_id: str) -> dict[str, Any]:
         "experience_years": d.experience_years,
         "consultation_fee": d.consultation_fee,
         "is_available": d.is_available,
+        "profile_url": f"/doctors/{d.id}",
         "available_days": json.loads(d.available_days_json),
         "available_slots": json.loads(d.available_slots_json),
     }
@@ -274,86 +293,88 @@ def tool_cancel_appointment(
 # Gemini API Tool Definitions & Runner
 # ---------------------------------------------------------------------------
 
-GEMINI_TOOLS = types.Tool(
-    function_declarations=[
-        types.FunctionDeclaration(
-            name="get_departments",
-            description="List all hospital departments at CityCare Hospital.",
-            parameters={"type": "OBJECT", "properties": {}},
-        ),
-        types.FunctionDeclaration(
-            name="get_doctors",
-            description="Get available doctors, optionally filtered by department name or ID.",
-            parameters={
-                "type": "OBJECT",
-                "properties": {
-                    "department": {"type": "STRING", "description": "Department name or ID"}
-                },
-            },
-        ),
-        types.FunctionDeclaration(
-            name="get_doctor_details",
-            description="Get full details for a specific doctor by doctor_id.",
-            parameters={
-                "type": "OBJECT",
-                "properties": {"doctor_id": {"type": "STRING"}},
-                "required": ["doctor_id"],
-            },
-        ),
-        types.FunctionDeclaration(
-            name="check_available_slots",
-            description="Check real available appointment slots for a doctor on a given YYYY-MM-DD date.",
-            parameters={
-                "type": "OBJECT",
-                "properties": {
-                    "doctor_id": {"type": "STRING"},
-                    "date": {"type": "STRING", "description": "YYYY-MM-DD"},
-                },
-                "required": ["doctor_id", "date"],
-            },
-        ),
-        types.FunctionDeclaration(
-            name="create_appointment",
-            description="Book an appointment ONLY after the patient has explicitly confirmed the summary.",
-            parameters={
-                "type": "OBJECT",
-                "properties": {
-                    "patient_name": {"type": "STRING"},
-                    "phone": {"type": "STRING"},
-                    "email": {"type": "STRING"},
-                    "doctor_id": {"type": "STRING"},
-                    "date": {"type": "STRING", "description": "YYYY-MM-DD"},
-                    "time": {"type": "STRING", "description": "e.g. 09:30 AM"},
-                },
-                "required": ["patient_name", "phone", "email", "doctor_id", "date", "time"],
-            },
-        ),
-        types.FunctionDeclaration(
-            name="get_appointment",
-            description="Look up an existing appointment by its Appointment ID (e.g. CC-20261226-ABCD).",
-            parameters={
-                "type": "OBJECT",
-                "properties": {"appointment_id": {"type": "STRING"}},
-                "required": ["appointment_id"],
-            },
-        ),
-        types.FunctionDeclaration(
-            name="cancel_appointment",
-            description="Cancel an appointment after verifying the patient's phone number or email.",
-            parameters={
-                "type": "OBJECT",
-                "properties": {
-                    "appointment_id": {"type": "STRING"},
-                    "verification_details": {
-                        "type": "STRING",
-                        "description": "Registered phone or email",
+def _build_gemini_tools():
+    return types.Tool(
+        function_declarations=[
+            types.FunctionDeclaration(
+                name="get_departments",
+                description="List all hospital departments at CityCare Hospital.",
+                parameters={"type": "OBJECT", "properties": {}},
+            ),
+            types.FunctionDeclaration(
+                name="get_doctors",
+                description="Search and list available doctors, optionally filtered by department name/ID or search query (name, specialization, qualification).",
+                parameters={
+                    "type": "OBJECT",
+                    "properties": {
+                        "department": {"type": "STRING", "description": "Department name or ID"},
+                        "search": {"type": "STRING", "description": "Optional name or specialization keyword"},
                     },
                 },
-                "required": ["appointment_id", "verification_details"],
-            },
-        ),
-    ]
-)
+            ),
+            types.FunctionDeclaration(
+                name="get_doctor_details",
+                description="Get full details for a specific doctor by doctor_id.",
+                parameters={
+                    "type": "OBJECT",
+                    "properties": {"doctor_id": {"type": "STRING"}},
+                    "required": ["doctor_id"],
+                },
+            ),
+            types.FunctionDeclaration(
+                name="check_available_slots",
+                description="Check real available appointment slots for a doctor on a given YYYY-MM-DD date.",
+                parameters={
+                    "type": "OBJECT",
+                    "properties": {
+                        "doctor_id": {"type": "STRING"},
+                        "date": {"type": "STRING", "description": "YYYY-MM-DD"},
+                    },
+                    "required": ["doctor_id", "date"],
+                },
+            ),
+            types.FunctionDeclaration(
+                name="create_appointment",
+                description="Book an appointment ONLY after the patient has explicitly confirmed the summary.",
+                parameters={
+                    "type": "OBJECT",
+                    "properties": {
+                        "patient_name": {"type": "STRING"},
+                        "phone": {"type": "STRING"},
+                        "email": {"type": "STRING"},
+                        "doctor_id": {"type": "STRING"},
+                        "date": {"type": "STRING", "description": "YYYY-MM-DD"},
+                        "time": {"type": "STRING", "description": "e.g. 09:30 AM"},
+                    },
+                    "required": ["patient_name", "phone", "email", "doctor_id", "date", "time"],
+                },
+            ),
+            types.FunctionDeclaration(
+                name="get_appointment",
+                description="Look up an existing appointment by its Appointment ID (e.g. CC-20261226-ABCD).",
+                parameters={
+                    "type": "OBJECT",
+                    "properties": {"appointment_id": {"type": "STRING"}},
+                    "required": ["appointment_id"],
+                },
+            ),
+            types.FunctionDeclaration(
+                name="cancel_appointment",
+                description="Cancel an appointment after verifying the patient's phone number or email.",
+                parameters={
+                    "type": "OBJECT",
+                    "properties": {
+                        "appointment_id": {"type": "STRING"},
+                        "verification_details": {
+                            "type": "STRING",
+                            "description": "Registered phone or email",
+                        },
+                    },
+                    "required": ["appointment_id", "verification_details"],
+                },
+            ),
+        ]
+    )
 
 SYSTEM_PROMPT = """You are Maya, the friendly, professional AI Receptionist at CityCare Hospital (a demonstration hospital).
 Rules:
@@ -368,7 +389,7 @@ def _execute_tool(db: Session, name: str, args: dict[str, Any]) -> tuple[Any, st
     if name == "get_departments":
         return tool_get_departments(db), None, None
     if name == "get_doctors":
-        docs = tool_get_doctors(db, args.get("department"))
+        docs = tool_get_doctors(db, args.get("department"), args.get("search"))
         return docs, "doctors" if docs else None, docs if docs else None
     if name == "get_doctor_details":
         return tool_get_doctor_details(db, args["doctor_id"]), None, None
@@ -417,7 +438,7 @@ def _run_gemini(db: Session, session: dict[str, Any], user_message: str, api_key
             contents=history,
             config=types.GenerateContentConfig(
                 system_instruction=f"{SYSTEM_PROMPT}\nToday's date (IST): {today_str}.",
-                tools=[GEMINI_TOOLS],
+                tools=[_build_gemini_tools()],
                 temperature=0.4,
             ),
         )
@@ -636,11 +657,41 @@ def _run_demo_mode(db: Session, session: dict[str, Any], user_message: str) -> d
             "ui_data": None,
         }
 
-    # 9. Default greeting / show doctors
-    if any(w in q for w in ["book", "appointment", "doctor", "fee"]):
+    # 9. Search by specialization / fee / experience / general doctor query
+    if any(w in q for w in ["fee", "cost", "charge", "price"]):
+        lines = "\n".join(
+            f"• {d['name']} ({d['department_name']}) — ₹{d['consultation_fee']}"
+            for d in all_docs
+        )
         return {
             "mode": "demo",
-            "reply": "Here are our available specialists at CityCare Hospital. Click any doctor to check their real-time slots:",
+            "reply": f"Here are the current consultation fees for our available doctors:\n{lines}\n\nSelect any doctor below to view their profile or check slots:",
+            "ui_type": "doctors",
+            "ui_data": all_docs,
+        }
+
+    # Try matching specialization or name fragments from user message
+    stop_words = {"find", "search", "show", "me", "a", "an", "the", "doctor", "doctors", "specialist", "for", "with", "in", "about", "profile", "who", "is"}
+    terms = [t for t in re.findall(r"[a-z]{4,}", q) if t not in stop_words]
+    if terms:
+        matched_docs = []
+        for term in terms:
+            for doc in tool_get_doctors(db, search=term):
+                if doc["id"] not in {m["id"] for m in matched_docs}:
+                    matched_docs.append(doc)
+        if matched_docs:
+            return {
+                "mode": "demo",
+                "reply": "I found these specialists matching your query. Click View Profile for full details or View Slots to book:",
+                "ui_type": "doctors",
+                "ui_data": matched_docs,
+            }
+
+    # 10. Default greeting / show doctors
+    if any(w in q for w in ["book", "appointment", "doctor", "specialist"]):
+        return {
+            "mode": "demo",
+            "reply": "Here are our available specialists at CityCare Hospital. Click any doctor to view their profile or check real-time slots:",
             "ui_type": "doctors",
             "ui_data": all_docs[:4],
         }
@@ -656,7 +707,7 @@ def _run_demo_mode(db: Session, session: dict[str, Any], user_message: str) -> d
 def process_chat_message(db: Session, session_id: str, message: str) -> dict[str, Any]:
     session = _get_session(session_id)
     gemini_key = getattr(settings, "GEMINI_API_KEY", "") or os.getenv("GEMINI_API_KEY", "")
-    if gemini_key:
+    if gemini_key and genai is not None and types is not None:
         try:
             return _run_gemini(db, session, message, gemini_key)
         except Exception:

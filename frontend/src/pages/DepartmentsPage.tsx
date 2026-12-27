@@ -61,16 +61,24 @@ export default function DepartmentsPage() {
                     ))}
                   </ul>
 
-                  <div className="mt-auto pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                  <div className="mt-auto pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
                     <span className="text-slate-500">
                       Head: <strong className="text-[#0A2540]">{dept.head_doctor}</strong>
                     </span>
-                    <Link
-                      to={`/appointments?department=${dept.id}`}
-                      className="inline-flex items-center gap-1 font-semibold text-sky-600 hover:text-sky-700"
-                    >
-                      Book <ArrowRight className="w-3.5 h-3.5" />
-                    </Link>
+                    <div className="flex items-center gap-3">
+                      <Link
+                        to={`/doctors?department=${dept.id}`}
+                        className="font-semibold text-[#102D46] hover:text-[#1769AA] transition-colors"
+                      >
+                        View Doctors
+                      </Link>
+                      <Link
+                        to={`/appointments?department=${dept.id}`}
+                        className="inline-flex items-center gap-1 font-semibold text-sky-600 hover:text-sky-700"
+                      >
+                        Book <ArrowRight className="w-3.5 h-3.5" />
+                      </Link>
+                    </div>
                   </div>
                 </div>
               </motion.div>

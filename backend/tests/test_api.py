@@ -357,3 +357,70 @@ def test_admin_status_csv_slot_blocking_and_logout():
     assert after_logout.status_code == 401
 
 
+def test_doctor_directory_search_filter_sort_and_ai_search():
+    # Search by name
+    r_name = client.get("/api/doctors", params={"search": "Arjun"})
+    assert r_name.status_code == 200
+    assert len(r_name.json()) == 1
+    assert r_name.json()[0]["id"] == "doc-arjun-mehta"
+
+    # Search by specialization
+    r_spec = client.get("/api/doctors", params={"search": "Neurologist"})
+    assert r_spec.status_code == 200
+    assert len(r_spec.json()) == 1
+    assert r_spec.json()[0]["name"] == "Dr. Kavita Rao"
+
+    # Filter by department
+    r_dept = client.get("/api/doctors", params={"department_id": "dept-cardiology"})
+    assert r_dept.status_code == 200
+    assert all(d["department_id"] == "dept-cardiology" for d in r_dept.json())
+
+    # Combined filters: min_experience + max_fee + day + available_only
+    r_combo = client.get(
+        "/api/doctors",
+        params={
+            "min_experience": 12,
+            "max_fee": 850,
+            "day": "Mon",
+            "available_only": True,
+        },
+    )
+    assert r_combo.status_code == 200
+    for doc in r_combo.json():
+        assert doc["experience_years"] >= 12
+        assert doc["consultation_fee"] <= 850
+        assert "Mon" in doc["available_days"]
+        assert doc["is_available"] is True
+
+    # Sorting: experience_desc
+    r_exp_desc = client.get("/api/doctors", params={"sort_by": "experience_desc"})
+    assert r_exp_desc.status_code == 200
+    exps = [d["experience_years"] for d in r_exp_desc.json()]
+    assert exps == sorted(exps, reverse=True)
+
+    # Sorting: fee_asc
+    r_fee_asc = client.get("/api/doctors", params={"sort_by": "fee_asc"})
+    assert r_fee_asc.status_code == 200
+    fees = [d["consultation_fee"] for d in r_fee_asc.json()]
+    assert fees == sorted(fees)
+
+    # AI Receptionist returns consultation fees & profile URLs
+    r_ai_fee = client.post(
+        "/api/chat",
+        json={"session_id": "dir-test-1", "message": "What are the consultation fees?"},
+    )
+    assert r_ai_fee.status_code == 200
+    assert r_ai_fee.json()["ui_type"] == "doctors"
+    assert r_ai_fee.json()["ui_data"][0]["profile_url"].startswith("/doctors/")
+
+    # AI Receptionist search by specialization keyword
+    r_ai_spec = client.post(
+        "/api/chat",
+        json={"session_id": "dir-test-2", "message": "Find a neurologist"},
+    )
+    assert r_ai_spec.status_code == 200
+    assert r_ai_spec.json()["ui_type"] == "doctors"
+    assert any(d["name"] == "Dr. Kavita Rao" for d in r_ai_spec.json()["ui_data"])
+
+
+

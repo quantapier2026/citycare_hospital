@@ -77,16 +77,56 @@ async function handleResponse<T>(res: Response): Promise<T> {
   return res.json();
 }
 
+export interface DoctorQueryParams {
+  department_id?: string;
+  search?: string;
+  min_experience?: number;
+  max_fee?: number;
+  available_only?: boolean;
+  day?: string;
+  sort_by?: 'name_asc' | 'experience_asc' | 'experience_desc' | 'fee_asc' | 'fee_desc';
+}
+
 export const api = {
   getDepartments: (): Promise<ApiDepartment[]> =>
     fetch(`${API_BASE}/api/departments`).then((r) => handleResponse<ApiDepartment[]>(r)),
 
-  getDoctors: (departmentId?: string): Promise<ApiDoctor[]> => {
-    const url = departmentId
-      ? `${API_BASE}/api/doctors?department_id=${encodeURIComponent(departmentId)}`
-      : `${API_BASE}/api/doctors`;
+  getDoctors: (params?: string | DoctorQueryParams): Promise<ApiDoctor[]> => {
+    const qs = new URLSearchParams();
+    if (typeof params === 'string') {
+      if (params && params !== 'all') qs.set('department_id', params);
+    } else if (params) {
+      if (params.department_id && params.department_id !== 'all') {
+        qs.set('department_id', params.department_id);
+      }
+      if (params.search && params.search.trim()) {
+        qs.set('search', params.search.trim());
+      }
+      if (params.min_experience !== undefined && params.min_experience > 0) {
+        qs.set('min_experience', String(params.min_experience));
+      }
+      if (params.max_fee !== undefined && params.max_fee > 0) {
+        qs.set('max_fee', String(params.max_fee));
+      }
+      if (params.available_only) {
+        qs.set('available_only', 'true');
+      }
+      if (params.day && params.day !== 'all') {
+        qs.set('day', params.day);
+      }
+      if (params.sort_by) {
+        qs.set('sort_by', params.sort_by);
+      }
+    }
+    const queryStr = qs.toString();
+    const url = `${API_BASE}/api/doctors${queryStr ? `?${queryStr}` : ''}`;
     return fetch(url).then((r) => handleResponse<ApiDoctor[]>(r));
   },
+
+  getDoctor: (doctorId: string): Promise<ApiDoctor> =>
+    fetch(`${API_BASE}/api/doctors/${encodeURIComponent(doctorId)}`).then((r) =>
+      handleResponse<ApiDoctor>(r)
+    ),
 
   getAvailableSlots: (doctorId: string, appointmentDate: string): Promise<AvailableSlotsResponse> =>
     fetch(

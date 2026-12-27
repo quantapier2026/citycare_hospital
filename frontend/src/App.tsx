@@ -7,6 +7,7 @@ import AIChatWidget from './components/chat/AIChatWidget';
 import HomePage from './pages/HomePage';
 import AboutPage from './pages/AboutPage';
 import DoctorsPage from './pages/DoctorsPage';
+import DoctorProfilePage from './pages/DoctorProfilePage';
 import DepartmentsPage from './pages/DepartmentsPage';
 import ServicesPage from './pages/ServicesPage';
 import ContactPage from './pages/ContactPage';
@@ -36,7 +37,8 @@ export default function App() {
             <Routes>
               <Route path="/" element={<HomePage onOpenChat={() => setChatOpen(true)} />} />
               <Route path="/about" element={<AboutPage />} />
-              <Route path="/doctors" element={<DoctorsPage />} />
+              <Route path="/doctors" element={<DoctorsPage onOpenChat={() => setChatOpen(true)} />} />
+              <Route path="/doctors/:doctorId" element={<DoctorProfilePage onOpenChat={() => setChatOpen(true)} />} />
               <Route path="/departments" element={<DepartmentsPage />} />
               <Route path="/services" element={<ServicesPage />} />
               <Route path="/contact" element={<ContactPage />} />

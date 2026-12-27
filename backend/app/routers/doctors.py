@@ -1,7 +1,9 @@
 import json
 from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import asc, desc, or_
 from sqlalchemy.orm import Session
 from app.core.database import get_db
+from app.models.department import Department
 from app.models.doctor import Doctor
 from app.schemas.doctor import DoctorOut
 
@@ -29,12 +31,55 @@ def _to_doctor_out(doc: Doctor) -> DoctorOut:
 @router.get("", response_model=list[DoctorOut])
 def list_doctors(
     department_id: str | None = Query(default=None),
+    search: str | None = Query(default=None, max_length=120),
+    min_experience: int | None = Query(default=None, ge=0, le=80),
+    max_fee: int | None = Query(default=None, ge=0, le=100000),
+    available_only: bool = Query(default=False),
+    day: str | None = Query(default=None, max_length=10),
+    sort_by: str | None = Query(
+        default=None,
+        pattern=r"^(name_asc|experience_asc|experience_desc|fee_asc|fee_desc)$",
+    ),
     db: Session = Depends(get_db),
 ):
-    query = db.query(Doctor)
-    if department_id:
+    query = db.query(Doctor).join(Department, Doctor.department_id == Department.id, isouter=True)
+    if department_id and department_id != "all":
         query = query.filter(Doctor.department_id == department_id)
-    doctors = query.order_by(Doctor.name).all()
+    if available_only:
+        query = query.filter(Doctor.is_available == True)  # noqa: E712
+    if min_experience is not None:
+        query = query.filter(Doctor.experience_years >= min_experience)
+    if max_fee is not None:
+        query = query.filter(Doctor.consultation_fee <= max_fee)
+    if search and search.strip():
+        pattern = f"%{search.strip()}%"
+        query = query.filter(
+            or_(
+                Doctor.name.ilike(pattern),
+                Doctor.specialty.ilike(pattern),
+                Doctor.qualification.ilike(pattern),
+                Department.name.ilike(pattern),
+            )
+        )
+
+    order_map = {
+        "name_asc": asc(Doctor.name),
+        "experience_asc": asc(Doctor.experience_years),
+        "experience_desc": desc(Doctor.experience_years),
+        "fee_asc": asc(Doctor.consultation_fee),
+        "fee_desc": desc(Doctor.consultation_fee),
+    }
+    order_clause = order_map.get(sort_by or "name_asc", asc(Doctor.name))
+    doctors = query.order_by(order_clause, asc(Doctor.name)).all()
+
+    if day and day.strip():
+        day_norm = day.strip().lower()[:3]
+        doctors = [
+            d
+            for d in doctors
+            if any(d_day.lower().startswith(day_norm) for d_day in json.loads(d.available_days_json))
+        ]
+
     return [_to_doctor_out(d) for d in doctors]
 
 

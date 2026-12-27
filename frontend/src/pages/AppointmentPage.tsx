@@ -8,18 +8,21 @@ export default function AppointmentPage() {
   const [searchParams] = useSearchParams();
   const initialDoctorId = searchParams.get('doctor') || '';
   const initialDeptId = searchParams.get('department') || '';
+  const initialDate = searchParams.get('date') || '';
+  const initialSlot = searchParams.get('slot') || '';
 
   const [departments, setDepartments] = useState<ApiDepartment[]>([]);
   const [doctors, setDoctors] = useState<ApiDoctor[]>([]);
   const [departmentId, setDepartmentId] = useState(initialDeptId);
   const [doctorId, setDoctorId] = useState(initialDoctorId);
-  const [date, setDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [date, setDate] = useState(() => initialDate || new Date().toISOString().split('T')[0]);
   const [availableSlots, setAvailableSlots] = useState<string[]>([]);
-  const [slot, setSlot] = useState('');
+  const [slot, setSlot] = useState(initialSlot);
   const [patientName, setPatientName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [consent, setConsent] = useState(false);
+  const [reviewingSummary, setReviewingSummary] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [confirmedAppt, setConfirmedAppt] = useState<ApiAppointment | null>(null);
@@ -57,15 +60,28 @@ export default function AppointmentPage() {
 
   useEffect(() => {
     if (!activeDoctor || !date) return;
-    setSlot('');
     api
       .getAvailableSlots(activeDoctor.id, date)
-      .then((res) => setAvailableSlots(res.available_slots))
-      .catch(() => setAvailableSlots([]));
+      .then((res) => {
+        setAvailableSlots(res.available_slots);
+        setSlot((prev) =>
+          prev && res.available_slots.includes(prev) ? prev : ''
+        );
+      })
+      .catch(() => {
+        setAvailableSlots([]);
+        setSlot('');
+      });
   }, [activeDoctor?.id, date]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleReviewSummary = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!activeDoctor || !slot || !consent) return;
+    setErrorMsg(null);
+    setReviewingSummary(true);
+  };
+
+  const handleConfirmBooking = async () => {
     if (!activeDoctor || !slot || !consent) return;
     setErrorMsg(null);
     setSubmitting(true);
@@ -80,8 +96,10 @@ export default function AppointmentPage() {
         appointment_time: slot,
         consent_given: consent,
       });
+      setReviewingSummary(false);
       setConfirmedAppt(created);
     } catch (err) {
+      setReviewingSummary(false);
       setErrorMsg(err instanceof Error ? err.message : 'Booking failed');
     } finally {
       setSubmitting(false);
@@ -143,9 +161,77 @@ export default function AppointmentPage() {
               Book Another Appointment
             </button>
           </div>
+        ) : reviewingSummary && activeDoctor ? (
+          <div className="bg-white p-7 sm:p-9 rounded-2xl border border-[#1769AA]/30 shadow-sm space-y-6">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#1769AA]">
+                Step 2 of 2 • Explicit Confirmation
+              </p>
+              <h2 className="font-editorial text-2xl font-semibold text-[#102D46] mt-1">
+                Review Booking Summary
+              </h2>
+              <p className="text-xs text-slate-600 mt-1">
+                Please verify your appointment details below before submitting to the hospital scheduling system.
+              </p>
+            </div>
+
+            <div className="bg-[#F7FAFC] rounded-xl p-5 border border-slate-200 text-sm space-y-2.5">
+              <div className="flex justify-between gap-4">
+                <span className="text-slate-500">Doctor</span>
+                <strong className="text-[#102D46] text-right">{activeDoctor.name}</strong>
+              </div>
+              <div className="flex justify-between gap-4">
+                <span className="text-slate-500">Department</span>
+                <strong className="text-[#102D46] text-right">{activeDoctor.department_name}</strong>
+              </div>
+              <div className="flex justify-between gap-4">
+                <span className="text-slate-500">Date &amp; Time</span>
+                <strong className="text-[#102D46] text-right">
+                  {date} at {slot} (IST)
+                </strong>
+              </div>
+              <div className="flex justify-between gap-4">
+                <span className="text-slate-500">Consultation Fee</span>
+                <strong className="text-[#102D46] text-right">₹{activeDoctor.consultation_fee}</strong>
+              </div>
+              <hr className="border-slate-200 my-2" />
+              <div className="flex justify-between gap-4">
+                <span className="text-slate-500">Patient Name</span>
+                <span className="font-medium text-[#102D46] text-right">{patientName}</span>
+              </div>
+              <div className="flex justify-between gap-4">
+                <span className="text-slate-500">Phone</span>
+                <span className="font-medium text-[#102D46] text-right">{phone}</span>
+              </div>
+              <div className="flex justify-between gap-4">
+                <span className="text-slate-500">Email</span>
+                <span className="font-medium text-[#102D46] text-right">{email}</span>
+              </div>
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-3">
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => setReviewingSummary(false)}
+                className="px-5 py-3 rounded-xl border border-slate-300 text-[#102D46] hover:bg-slate-50 font-semibold text-sm transition-colors"
+              >
+                Edit Details
+              </button>
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={handleConfirmBooking}
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#102D46] hover:bg-[#1769AA] disabled:opacity-50 text-white font-semibold text-sm transition-colors"
+              >
+                <CalendarCheck className="w-5 h-5" />
+                {submitting ? 'Confirming...' : 'Confirm & Book Appointment'}
+              </button>
+            </div>
+          </div>
         ) : (
           <form
-            onSubmit={handleSubmit}
+            onSubmit={handleReviewSummary}
             className="bg-white p-7 sm:p-9 rounded-2xl border border-slate-200/80 shadow-xs space-y-6"
           >
             {errorMsg && (
@@ -306,7 +392,7 @@ export default function AppointmentPage() {
               className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-45 text-white font-semibold text-sm transition-colors"
             >
               <CalendarCheck className="w-5 h-5" />
-              {submitting ? 'Booking...' : 'Confirm Appointment'}
+              Review Booking Summary
             </button>
           </form>
         )}
