@@ -53,4 +53,3 @@ npm run build
 4. Build frontend (`npm run build`) and serve `frontend/dist/` via CDN/Vercel/Nginx.
 5. Back up `citycare.db` regularly before any schema updates.
 
-Updated via Antigravity
