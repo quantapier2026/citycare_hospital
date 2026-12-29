@@ -68,7 +68,20 @@ export interface ChatResponse {
   session_id: string;
   mode: 'gemini' | 'claude' | 'demo';
   reply: string;
-  ui_type?: 'doctors' | 'slots' | 'summary' | 'confirmation' | 'appointment' | null;
+  ui_type?:
+    | 'doctors'
+    | 'slots'
+    | 'summary'
+    | 'confirmation'
+    | 'appointment'
+    | 'my_appointments'
+    | 'reschedule_slots'
+    | 'reschedule_summary'
+    | 'rescheduled'
+    | 'cancel_summary'
+    | 'cancelled'
+    | 'auth_required'
+    | null;
   ui_data?: any;
 }
 
@@ -152,6 +165,11 @@ export const api = {
       handleResponse<ApiDoctor>(r)
     ),
 
+  getDoctorAvailability: (doctorId: string, date: string): Promise<any> =>
+    fetch(
+      `${API_BASE}/api/doctors/${encodeURIComponent(doctorId)}/availability?date=${encodeURIComponent(date)}`
+    ).then((r) => handleResponse<any>(r)),
+
   getAvailableSlots: (doctorId: string, appointmentDate: string): Promise<AvailableSlotsResponse> =>
     fetch(
       `${API_BASE}/api/appointments/available-slots?doctor_id=${encodeURIComponent(
@@ -178,12 +196,22 @@ export const api = {
       body: JSON.stringify({ verification }),
     }).then((r) => handleResponse<ApiAppointment>(r)),
 
-  sendChatMessage: (sessionId: string, message: string): Promise<ChatResponse> =>
-    fetch(`${API_BASE}/api/chat`, {
+  sendChatMessage: (
+    sessionId: string,
+    message: string,
+    patientToken?: string | null
+  ): Promise<ChatResponse> => {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (patientToken) {
+      headers['Authorization'] = `Bearer ${patientToken}`;
+    }
+    return fetch(`${API_BASE}/api/chat`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
+      credentials: 'include',
       body: JSON.stringify({ session_id: sessionId, message }),
-    }).then((r) => handleResponse<ChatResponse>(r)),
+    }).then((r) => handleResponse<ChatResponse>(r));
+  },
 
   adminLogin: (username: string, password: string): Promise<{ access_token: string; username: string }> =>
     fetch(`${API_BASE}/api/admin/login`, {

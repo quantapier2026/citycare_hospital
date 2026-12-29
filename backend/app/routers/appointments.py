@@ -15,7 +15,8 @@ from app.models.department import Department
 from app.models.doctor import Doctor
 from app.models.patient import Patient, PatientNotification
 from app.schemas.appointment import AppointmentCreate, AppointmentOut, AvailableSlotsOut
-from app.services.email_service import send_appointment_email
+from app.services.availability import compute_doctor_availability, validate_slot_bookable
+from app.services.email_service import safe_send_appointment_email
 
 router = APIRouter(prefix="/api/appointments", tags=["Appointments"])
 
@@ -63,46 +64,16 @@ def get_available_slots(
     if not doctor:
         raise HTTPException(status_code=404, detail="Doctor not found")
 
-    if not doctor.is_available:
-        return AvailableSlotsOut(
-            doctor_id=doctor.id,
-            doctor_name=doctor.name,
-            appointment_date=appointment_date,
-            available_slots=[],
-            booked_slots=[],
-        )
-
-    all_slots: list[str] = json.loads(doctor.available_slots_json)
-    booked_rows = (
-        db.query(Appointment.appointment_time)
-        .filter(
-            Appointment.doctor_id == doctor_id,
-            Appointment.appointment_date == appointment_date,
-            Appointment.status != "cancelled",
-        )
-        .all()
-    )
-    booked_slots = [r[0] for r in booked_rows]
-    blocks = (
-        db.query(DoctorBlockedSlot)
-        .filter(
-            DoctorBlockedSlot.doctor_id == doctor_id,
-            DoctorBlockedSlot.blocked_date == appointment_date,
-        )
-        .all()
-    )
-    if any(b.blocked_time is None for b in blocks):
-        available_slots = []
-    else:
-        blocked_times = {b.blocked_time for b in blocks if b.blocked_time}
-        available_slots = [s for s in all_slots if s not in booked_slots and s not in blocked_times]
+    result = compute_doctor_availability(db, doctor, appointment_date)
+    if "error" in result:
+        raise HTTPException(status_code=result.get("status_code", 400), detail=result["error"])
 
     return AvailableSlotsOut(
         doctor_id=doctor.id,
         doctor_name=doctor.name,
         appointment_date=appointment_date,
-        available_slots=available_slots,
-        booked_slots=booked_slots,
+        available_slots=result["available_slots"],
+        booked_slots=result["booked_slots"],
     )
 
 
@@ -130,9 +101,10 @@ def create_appointment(
     if not department or doctor.department_id != department.id:
         raise HTTPException(status_code=400, detail="Doctor does not belong to selected department")
 
-    valid_slots: list[str] = json.loads(doctor.available_slots_json)
-    if payload.appointment_time not in valid_slots:
-        raise HTTPException(status_code=400, detail="Selected time slot is not in doctor's schedule")
+    slot_err = validate_slot_bookable(db, doctor, payload.appointment_date, payload.appointment_time)
+    if slot_err:
+        code = 409 if "already booked" in slot_err.lower() else 400
+        raise HTTPException(status_code=code, detail=slot_err)
 
     # Prevent duplicate booking by same patient for same doctor & date
     duplicate = (
@@ -175,7 +147,7 @@ def create_appointment(
             detail="This time slot was just booked by another patient. Please choose another slot.",
         )
 
-    send_appointment_email(db, appt, "confirmation")
+    safe_send_appointment_email(db, appt, "confirmation")
     if current_patient:
         db.add(
             PatientNotification(
@@ -234,7 +206,7 @@ def cancel_appointment(
     appt.status = "cancelled"
     db.commit()
     db.refresh(appt)
-    send_appointment_email(db, appt, "cancellation")
+    safe_send_appointment_email(db, appt, "cancellation")
 
     doc = db.query(Doctor).filter(Doctor.id == appt.doctor_id).first()
     dept = db.query(Department).filter(Department.id == appt.department_id).first()

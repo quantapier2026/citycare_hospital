@@ -61,7 +61,7 @@ from app.schemas.patient import (
     VerifyEmailOTPIn,
     normalize_phone_digits,
 )
-from app.services.email_service import send_appointment_email
+from app.services.email_service import safe_send_appointment_email, send_appointment_email
 from app.services.resend_service import (
     OTP_EXPIRY_MINUTES,
     OTP_MAX_ATTEMPTS,
@@ -1227,7 +1227,7 @@ def book_patient_appointment(
             detail="This time slot was just booked by another patient. Please choose another slot.",
         )
 
-    send_appointment_email(db, appt, "confirmation")
+    safe_send_appointment_email(db, appt, "confirmation")
     _create_notification(
         db,
         patient.id,
@@ -1291,7 +1291,7 @@ def cancel_patient_appointment(
 
     doctor = db.query(Doctor).filter(Doctor.id == appt.doctor_id).first()
     dept = db.query(Department).filter(Department.id == appt.department_id).first()
-    send_appointment_email(db, appt, "cancellation")
+    safe_send_appointment_email(db, appt, "cancellation")
     _create_notification(
         db,
         patient.id,
@@ -1367,7 +1367,7 @@ def reschedule_patient_appointment(
             detail="The selected slot was just booked by another patient. Please pick another time.",
         )
 
-    send_appointment_email(db, appt, "confirmation")
+    safe_send_appointment_email(db, appt, "reschedule")
     _create_notification(
         db,
         patient.id,

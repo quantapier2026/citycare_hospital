@@ -254,13 +254,20 @@ def test_ai_chatbot_full_booking_and_cancellation():
     assert db_res.status_code == 200
     assert db_res.json()["patient_name"] == "Neha Kapoor"
 
-    # 7. Cancel via chat with verification
+    # 7. Cancel via chat with verification (now requires explicit confirmation step)
     r6 = client.post(
         "/api/chat",
         json={"session_id": sid, "message": f"Cancel {appt_id} 9876512345"},
     )
     assert r6.status_code == 200
-    assert "cancelled" in r6.json()["reply"].lower()
+    assert r6.json()["ui_type"] == "cancel_summary"
+
+    r7 = client.post(
+        "/api/chat",
+        json={"session_id": sid, "message": "Confirm"},
+    )
+    assert r7.status_code == 200
+    assert "cancelled" in r7.json()["reply"].lower()
 
 
 def test_email_notifications_and_reminders():

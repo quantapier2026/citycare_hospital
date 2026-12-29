@@ -97,12 +97,20 @@ def _deliver_smtp(recipient: str, subject: str, html_body: str) -> tuple[str, st
 # if the corresponding notification type is enabled in NotificationSettings.
 def send_appointment_email(db: Session, appt: Appointment, notification_type: str) -> EmailNotification | None:
     cfg = get_or_create_settings(db)
-    if notification_type == "confirmation" and not cfg.confirmations_enabled:
+    if notification_type in ("confirmation", "reschedule") and not cfg.confirmations_enabled:
         return None
     if notification_type == "cancellation" and not cfg.cancellations_enabled:
         return None
     if notification_type.startswith("reminder_") and not cfg.reminders_enabled:
         return None
+
+    # Respect patient notification preference for reminder emails
+    if notification_type.startswith("reminder_") and appt.patient_id:
+        from app.models.patient import Patient
+
+        pat = db.query(Patient).filter(Patient.id == appt.patient_id).first()
+        if pat and not pat.email_reminders_enabled:
+            return None
 
     doc = db.query(Doctor).filter(Doctor.id == appt.doctor_id).first()
     dept = db.query(Department).filter(Department.id == appt.department_id).first()
@@ -121,6 +129,18 @@ def send_appointment_email(db: Session, appt: Appointment, notification_type: st
             specialty,
             dept_name,
             "Your appointment at CityCare Hospital has been successfully scheduled.",
+        )
+    elif notification_type == "reschedule":
+        subject = f"Appointment Rescheduled: {appt.id} — CityCare Hospital"
+        html = _render_html(
+            "Appointment Rescheduled",
+            "RESCHEDULED",
+            appt.patient_name,
+            appt,
+            doc_name,
+            specialty,
+            dept_name,
+            "Your appointment at CityCare Hospital has been successfully moved to the new date and time shown below.",
         )
     elif notification_type == "cancellation":
         subject = f"Appointment Cancelled: {appt.id} — CityCare Hospital"
@@ -164,6 +184,25 @@ def send_appointment_email(db: Session, appt: Appointment, notification_type: st
     db.commit()
     db.refresh(record)
     return record
+
+
+def safe_send_appointment_email(
+    db: Session, appt: Appointment, notification_type: str
+) -> tuple[bool, str | None]:
+    """Attempts to send an appointment email without failing the caller's committed transaction."""
+    try:
+        record = send_appointment_email(db, appt, notification_type)
+        if record is None:
+            return False, "skipped_by_settings"
+        if record.status == "failed":
+            return False, record.error_message or "delivery_failed"
+        return True, None
+    except Exception as exc:
+        try:
+            db.rollback()
+        except Exception:
+            pass
+        return False, str(exc)[:200]
 
 
 def run_due_reminders(db: Session) -> dict[str, int]:

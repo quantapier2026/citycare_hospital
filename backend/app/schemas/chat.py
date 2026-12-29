@@ -9,7 +9,11 @@ class ChatMessageIn(BaseModel):
 
 class ChatResponseOut(BaseModel):
     session_id: str
-    mode: str  # "claude" or "demo"
+    mode: str  # "gemini" | "demo"
     reply: str
-    ui_type: str | None = None  # "doctors" | "slots" | "summary" | "confirmation" | "appointment"
+    ui_type: str | None = None
+    # Supported ui_type values:
+    # "doctors" | "slots" | "summary" | "confirmation" | "appointment"
+    # "my_appointments" | "reschedule_slots" | "reschedule_summary" | "rescheduled"
+    # "cancel_summary" | "cancelled" | "auth_required"
     ui_data: Any | None = None

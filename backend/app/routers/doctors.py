@@ -6,6 +6,7 @@ from app.core.database import get_db
 from app.models.department import Department
 from app.models.doctor import Doctor
 from app.schemas.doctor import DoctorOut
+from app.services.availability import compute_doctor_availability
 
 router = APIRouter(prefix="/api/doctors", tags=["Doctors"])
 
@@ -110,3 +111,21 @@ def get_doctor(doctor_id: str, response: Response, db: Session = Depends(get_db)
         raise HTTPException(status_code=404, detail="Doctor not found")
     response.headers["Cache-Control"] = "public, max-age=300, stale-while-revalidate=60"
     return _to_doctor_out(doc)
+
+
+# Real-time availability endpoint for a specific doctor on a given date (IST).
+# Reuses the shared availability helper respecting working days, leave/blocked slots,
+# booked appointments, and current IST time.
+@router.get("/{doctor_id}/availability")
+def get_doctor_availability(
+    doctor_id: str,
+    date: str = Query(..., pattern=r"^\d{4}-\d{2}-\d{2}$"),
+    db: Session = Depends(get_db),
+):
+    doc = db.query(Doctor).filter(Doctor.id == doctor_id).first()
+    if not doc:
+        raise HTTPException(status_code=404, detail="Doctor not found")
+    result = compute_doctor_availability(db, doc, date)
+    if "error" in result:
+        raise HTTPException(status_code=result.get("status_code", 400), detail=result["error"])
+    return result
